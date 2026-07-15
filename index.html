@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080715">
+    <title>AgentFinder - AI Agent Intelligence</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true">
+      <div class="beam beam-a"></div>
+      <div class="beam beam-b"></div>
+      <div class="grid-plane"></div>
+    </div>
+
+    <header class="shell-header">
+      <a class="brand" href="#overview" aria-label="AgentFinder home">
+        <span class="brand-mark" aria-hidden="true">AF</span>
+        <span>
+          <strong>AgentFinder</strong>
+          <small>Agent intelligence</small>
+        </span>
+      </a>
+
+      <nav class="workspace-nav" aria-label="Workspace">
+        <a href="#compare" class="nav-link active">Compare</a>
+        <a href="#pulse" class="nav-link">Pulse</a>
+        <a href="#signals" class="nav-link">Signals</a>
+        <a href="#steward" class="nav-link">Steward</a>
+      </nav>
+
+      <button class="ghost-button compact" id="themeButton" type="button">Dim glow</button>
+    </header>
+
+    <main id="overview">
+      <section class="hero-section" aria-labelledby="heroTitle">
+        <div class="hero-copy reveal">
+          <p class="eyebrow">Live agent intelligence</p>
+          <h1 id="heroTitle">Find the right AI agent before you give it keys.</h1>
+          <p class="hero-subtitle">Compare task fit, autonomy, tool access, proof quality, and deployment risk across agent products, internal copilots, and open-source frameworks.</p>
+          <div class="hero-actions">
+            <a class="primary-button magnetic" href="#compare">Rank agents</a>
+            <a class="secondary-button magnetic" href="#steward">Open steward</a>
+          </div>
+        </div>
+
+        <div class="hero-visual reveal delay-1" aria-label="Agent intelligence summary">
+          <div class="radar-shell">
+            <div class="radar-grid" aria-hidden="true"></div>
+            <div class="radar-line" aria-hidden="true"></div>
+            <button class="radar-node node-a" type="button" data-focus-agent="codex">Codex</button>
+            <button class="radar-node node-b" type="button" data-focus-agent="agentforce">Agentforce</button>
+            <button class="radar-node node-c" type="button" data-focus-agent="zapier">Zapier</button>
+            <button class="radar-node node-d" type="button" data-focus-agent="crewai">CrewAI</button>
+            <div class="radar-caption">
+              <span>Fit signal</span>
+              <strong id="heroSignal">82</strong>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="metric-strip reveal delay-2" aria-label="Dataset summary">
+        <div>
+          <span id="trackedCount">12</span>
+          <small>Tracked agents</small>
+        </div>
+        <div>
+          <span id="verifiedCount">8</span>
+          <small>Verified signals</small>
+        </div>
+        <div>
+          <span id="needsReviewCount">4</span>
+          <small>Need review</small>
+        </div>
+        <div>
+          <span id="coverageScore">71%</span>
+          <small>Evidence coverage</small>
+        </div>
+      </section>
+
+      <section class="workspace-grid" id="compare">
+        <aside class="control-panel glass-surface reveal" aria-label="Production filters">
+          <div class="panel-heading">
+            <p class="eyebrow">Production fit</p>
+            <h2>Configure deployment</h2>
+          </div>
+
+          <label class="field-label" for="useCaseSelect">Primary workflow</label>
+          <select id="useCaseSelect" class="field-control">
+            <option value="all">Any workflow</option>
+            <option value="coding">Software delivery</option>
+            <option value="sales">Sales operations</option>
+            <option value="support">Customer support</option>
+            <option value="research">Research and analysis</option>
+            <option value="enterprise">Enterprise orchestration</option>
+          </select>
+
+          <label class="field-label" for="autonomySelect">Autonomy ceiling</label>
+          <select id="autonomySelect" class="field-control">
+            <option value="all">Any autonomy</option>
+            <option value="assist">Suggests only</option>
+            <option value="draft">Drafts work</option>
+            <option value="approval">Acts with approval</option>
+            <option value="autonomous">Runs independently</option>
+          </select>
+
+          <label class="field-label" for="riskRange">Risk tolerance</label>
+          <input id="riskRange" class="range-control" type="range" min="1" max="5" value="3">
+          <div class="range-labels" aria-hidden="true">
+            <span>Strict</span>
+            <span>Balanced</span>
+            <span>Bold</span>
+          </div>
+
+          <fieldset class="chip-group">
+            <legend>Required access</legend>
+            <label><input type="checkbox" value="browser" class="integration-filter"> Browser</label>
+            <label><input type="checkbox" value="email" class="integration-filter"> Email</label>
+            <label><input type="checkbox" value="crm" class="integration-filter"> CRM</label>
+            <label><input type="checkbox" value="code" class="integration-filter"> Code</label>
+            <label><input type="checkbox" value="calendar" class="integration-filter"> Calendar</label>
+          </fieldset>
+
+          <div class="button-row">
+            <button id="resetFilters" class="ghost-button magnetic" type="button">Reset</button>
+            <button id="briefButton" class="primary-button magnetic" type="button">Brief</button>
+          </div>
+        </aside>
+
+        <section class="results-zone" aria-labelledby="shortlistTitle">
+          <div class="section-heading reveal">
+            <div>
+              <p class="eyebrow">Ranked shortlist</p>
+              <h2 id="shortlistTitle">Best agent fit</h2>
+            </div>
+            <div class="sort-cluster">
+              <label for="sortSelect">Sort</label>
+              <select id="sortSelect" class="field-control small">
+                <option value="fit">Best fit</option>
+                <option value="risk">Lowest risk</option>
+                <option value="coverage">Evidence coverage</option>
+                <option value="freshness">Freshest data</option>
+                <option value="steward">Steward priority</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="agent-grid" id="agentGrid" aria-live="polite"></div>
+        </section>
+      </section>
+
+      <section class="two-column-section" id="pulse">
+        <div class="section-heading reveal">
+          <div>
+            <p class="eyebrow">Benchmark pulse</p>
+            <h2>Behavior signals</h2>
+          </div>
+          <span class="status-pill">Sandbox + public evidence</span>
+        </div>
+
+        <div class="pulse-board glass-surface reveal delay-1">
+          <div class="pulse-map" id="pulseMap" aria-label="Benchmark performance map"></div>
+          <div class="pulse-copy">
+            <h3>Fit is contextual</h3>
+            <p>AgentFinder ranks against the workflow brief, not a universal leaderboard. Deployment controls, auditability, and evidence freshness change the score.</p>
+            <div class="mini-bars" id="miniBars"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="two-column-section" id="signals">
+        <div class="section-heading reveal">
+          <div>
+            <p class="eyebrow">Market signals</p>
+            <h2>Release and risk watch</h2>
+          </div>
+          <button class="ghost-button compact magnetic" id="shuffleSignals" type="button">Refresh view</button>
+        </div>
+
+        <div class="signal-lanes" id="signalLanes"></div>
+      </section>
+
+      <section class="steward-section" id="steward">
+        <div class="steward-header reveal">
+          <div>
+            <p class="eyebrow">Internal data agent</p>
+            <h2>Data Steward</h2>
+            <p>Turn this feature on to let the internal agent sort records, flag weak evidence, and draft management notes for the dataset.</p>
+          </div>
+
+          <label class="toggle">
+            <input id="stewardToggle" type="checkbox">
+            <span class="toggle-track" aria-hidden="true"><span></span></span>
+            <strong>Steward mode</strong>
+          </label>
+        </div>
+
+        <div class="steward-grid">
+          <div class="glass-surface steward-console reveal delay-1">
+            <div class="console-topline">
+              <span class="status-dot" id="stewardDot"></span>
+              <strong id="stewardState">Offline</strong>
+            </div>
+            <div class="console-output" id="stewardOutput" aria-live="polite">
+              Enable Steward mode to inspect the dataset and prepare a review queue.
+            </div>
+            <div class="button-row">
+              <button id="runSteward" class="primary-button magnetic" type="button" disabled>Run steward pass</button>
+              <button id="applyStewardSort" class="secondary-button magnetic" type="button" disabled>Apply sort</button>
+            </div>
+          </div>
+
+          <div class="dataset-table glass-surface reveal delay-2">
+            <div class="table-header">
+              <h3>Dataset queue</h3>
+              <span id="queueStatus">Manual order</span>
+            </div>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Agent</th>
+                    <th>Category</th>
+                    <th>Evidence</th>
+                    <th>Risk</th>
+                    <th>Review</th>
+                  </tr>
+                </thead>
+                <tbody id="datasetRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <aside class="compare-drawer" id="compareDrawer" aria-label="Selected comparison" aria-hidden="true">
+      <div class="drawer-header">
+        <strong>Compare queue</strong>
+        <button id="closeDrawer" class="icon-button" type="button" aria-label="Close comparison">x</button>
+      </div>
+      <div id="compareList" class="compare-list"></div>
+    </aside>
+
+    <dialog id="briefDialog">
+      <form method="dialog" class="brief-dialog">
+        <button class="icon-button dialog-close" value="close" aria-label="Close brief">x</button>
+        <p class="eyebrow">Decision summary</p>
+        <h2>AgentFinder brief</h2>
+        <div id="briefContent"></div>
+        <button class="primary-button" value="close">Done</button>
+      </form>
+    </dialog>
+
+    <script src="app.js"></script>
+  </body>
+</html>
