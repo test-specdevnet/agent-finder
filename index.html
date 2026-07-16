@@ -3,257 +3,268 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#080715">
+    <meta name="theme-color" content="#070810">
+    <meta name="description" content="Compare AI agents by task fit, control model, deployment, and source coverage.">
     <title>AgentFinder - AI Agent Intelligence</title>
-    <link rel="stylesheet" href="styles.css">
+    <link rel="preload" href="assets/agent-ops-hero.png" as="image">
+    <link rel="stylesheet" href="styles.css?v=20260716-2">
   </head>
   <body>
-    <div class="ambient" aria-hidden="true">
-      <div class="beam beam-a"></div>
-      <div class="beam beam-b"></div>
-      <div class="grid-plane"></div>
-    </div>
+    <div class="cursor-light" id="cursorLight" aria-hidden="true"></div>
 
-    <header class="shell-header">
-      <a class="brand" href="#overview" aria-label="AgentFinder home">
-        <span class="brand-mark" aria-hidden="true">AF</span>
-        <span>
-          <strong>AgentFinder</strong>
-          <small>Agent intelligence</small>
-        </span>
+    <header class="mobile-header">
+      <a class="brand-lockup" href="#dashboard" aria-label="AgentFinder dashboard">
+        <span class="brand-mark" aria-hidden="true">A/</span>
+        <span><strong>AgentFinder</strong><small>Agent intelligence</small></span>
       </a>
-
-      <nav class="workspace-nav" aria-label="Workspace">
-        <a href="#compare" class="nav-link active">Compare</a>
-        <a href="#pulse" class="nav-link">Pulse</a>
-        <a href="#signals" class="nav-link">Signals</a>
-        <a href="#steward" class="nav-link">Steward</a>
-      </nav>
-
-      <button class="ghost-button compact" id="themeButton" type="button">Dim glow</button>
+      <button class="icon-command" id="mobileMenuButton" type="button" aria-label="Open navigation" aria-expanded="false">Menu</button>
     </header>
 
-    <main id="overview">
-      <section class="hero-section" aria-labelledby="heroTitle">
-        <div class="hero-copy reveal">
-          <p class="eyebrow">Live agent intelligence</p>
-          <h1 id="heroTitle">Find the right AI agent before you give it keys.</h1>
-          <p class="hero-subtitle">Compare task fit, autonomy, tool access, proof quality, and deployment risk across agent products, internal copilots, and open-source frameworks.</p>
-          <div class="hero-actions">
-            <a class="primary-button magnetic" href="#compare">Rank agents</a>
-            <a class="secondary-button magnetic" href="#steward">Open steward</a>
-          </div>
+    <aside class="side-rail" id="sideRail" aria-label="Primary navigation">
+      <a class="brand-lockup rail-brand" href="#dashboard" aria-label="AgentFinder dashboard">
+        <span class="brand-mark" aria-hidden="true">A/</span>
+        <span><strong>AgentFinder</strong><small>Agent intelligence</small></span>
+      </a>
+
+      <div class="rail-label">Workspaces</div>
+      <nav class="rail-nav">
+        <a class="rail-link active" href="#dashboard" data-section="dashboard">
+          <span class="rail-index">01</span><span><strong>Dashboard</strong><small>Coverage overview</small></span>
+        </a>
+        <a class="rail-link" href="#compare" data-section="compare">
+          <span class="rail-index">02</span><span><strong>Compare</strong><small>Production fit</small></span><b id="navAgentCount">38</b>
+        </a>
+        <a class="rail-link" href="#pulse" data-section="pulse">
+          <span class="rail-index">03</span><span><strong>Performance Pulse</strong><small>Benchmark context</small></span>
+        </a>
+        <a class="rail-link" href="#signals" data-section="signals">
+          <span class="rail-index">04</span><span><strong>Research Signals</strong><small>Source coverage</small></span>
+        </a>
+        <a class="rail-link" href="#steward" data-section="steward">
+          <span class="rail-index">05</span><span><strong>Data Steward</strong><small>Internal review</small></span><i id="stewardNavDot"></i>
+        </a>
+      </nav>
+
+      <div class="rail-footer">
+        <div class="rail-progress" aria-hidden="true"><span id="railProgress"></span></div>
+        <p><span class="live-dot"></span> Sources checked</p>
+        <strong>Jul 16, 2026</strong>
+        <small>5 research surfaces</small>
+      </div>
+    </aside>
+
+    <main class="app-main">
+      <section class="snap-section dashboard-section" id="dashboard" aria-labelledby="heroTitle">
+        <div class="top-command-bar">
+          <label class="global-search" for="globalSearch">
+            <span>Search</span>
+            <input id="globalSearch" type="search" placeholder="Agents, companies, capabilities" autocomplete="off">
+            <kbd>/</kbd>
+          </label>
+          <button class="quiet-command pressable" id="themeButton" type="button">Calm color</button>
         </div>
 
-        <div class="hero-visual reveal delay-1" aria-label="Agent intelligence summary">
-          <div class="radar-shell">
-            <div class="radar-grid" aria-hidden="true"></div>
-            <div class="radar-line" aria-hidden="true"></div>
-            <button class="radar-node node-a" type="button" data-focus-agent="codex">Codex</button>
-            <button class="radar-node node-b" type="button" data-focus-agent="agentforce">Agentforce</button>
-            <button class="radar-node node-c" type="button" data-focus-agent="zapier">Zapier</button>
-            <button class="radar-node node-d" type="button" data-focus-agent="crewai">CrewAI</button>
-            <div class="radar-caption">
-              <span>Fit signal</span>
-              <strong id="heroSignal">82</strong>
+        <article class="hero-panel" id="heroPanel">
+          <div class="hero-content reveal">
+            <p class="eyebrow"><span></span> Live agent intelligence</p>
+            <p class="hero-brand">AgentFinder:</p>
+            <h1 id="heroTitle">Find the right<br><em>agent</em> before<br>it acts.</h1>
+            <p class="hero-copy">Match workflow, control level, deployment constraints, and evidence depth across the agent landscape.</p>
+            <div class="hero-actions">
+              <a class="primary-action pressable" href="#compare">Start a comparison</a>
+              <a class="secondary-action pressable" href="#signals">Inspect sources</a>
             </div>
           </div>
+          <div class="hero-meta">
+            <span>Source check <strong>Jul 16, 2026</strong></span>
+          </div>
+        </article>
+
+        <div class="coverage-preview" aria-label="AgentFinder coverage summary">
+          <a href="#compare"><span>Tracked products</span><strong id="trackedCount">38</strong><small>Source-backed records</small></a>
+          <a href="#pulse"><span>Benchmark surfaces</span><strong>2</strong><small>Agentic + coding</small></a>
+          <a href="#signals"><span>Research sources</span><strong>5</strong><small>Checked today</small></a>
+          <a href="#steward"><span>Review queue</span><strong id="reviewCount">--</strong><small>Steward priority</small></a>
         </div>
       </section>
 
-      <section class="metric-strip reveal delay-2" aria-label="Dataset summary">
-        <div>
-          <span id="trackedCount">12</span>
-          <small>Tracked agents</small>
-        </div>
-        <div>
-          <span id="verifiedCount">8</span>
-          <small>Verified signals</small>
-        </div>
-        <div>
-          <span id="needsReviewCount">4</span>
-          <small>Need review</small>
-        </div>
-        <div>
-          <span id="coverageScore">71%</span>
-          <small>Evidence coverage</small>
-        </div>
-      </section>
-
-      <section class="workspace-grid" id="compare">
-        <aside class="control-panel glass-surface reveal" aria-label="Production filters">
-          <div class="panel-heading">
-            <p class="eyebrow">Production fit</p>
-            <h2>Configure deployment</h2>
-          </div>
-
-          <label class="field-label" for="useCaseSelect">Primary workflow</label>
-          <select id="useCaseSelect" class="field-control">
-            <option value="all">Any workflow</option>
-            <option value="coding">Software delivery</option>
-            <option value="sales">Sales operations</option>
-            <option value="support">Customer support</option>
-            <option value="research">Research and analysis</option>
-            <option value="enterprise">Enterprise orchestration</option>
-          </select>
-
-          <label class="field-label" for="autonomySelect">Autonomy ceiling</label>
-          <select id="autonomySelect" class="field-control">
-            <option value="all">Any autonomy</option>
-            <option value="assist">Suggests only</option>
-            <option value="draft">Drafts work</option>
-            <option value="approval">Acts with approval</option>
-            <option value="autonomous">Runs independently</option>
-          </select>
-
-          <label class="field-label" for="riskRange">Risk tolerance</label>
-          <input id="riskRange" class="range-control" type="range" min="1" max="5" value="3">
-          <div class="range-labels" aria-hidden="true">
-            <span>Strict</span>
-            <span>Balanced</span>
-            <span>Bold</span>
-          </div>
-
-          <fieldset class="chip-group">
-            <legend>Required access</legend>
-            <label><input type="checkbox" value="browser" class="integration-filter"> Browser</label>
-            <label><input type="checkbox" value="email" class="integration-filter"> Email</label>
-            <label><input type="checkbox" value="crm" class="integration-filter"> CRM</label>
-            <label><input type="checkbox" value="code" class="integration-filter"> Code</label>
-            <label><input type="checkbox" value="calendar" class="integration-filter"> Calendar</label>
-          </fieldset>
-
-          <div class="button-row">
-            <button id="resetFilters" class="ghost-button magnetic" type="button">Reset</button>
-            <button id="briefButton" class="primary-button magnetic" type="button">Brief</button>
-          </div>
-        </aside>
-
-        <section class="results-zone" aria-labelledby="shortlistTitle">
-          <div class="section-heading reveal">
-            <div>
-              <p class="eyebrow">Ranked shortlist</p>
-              <h2 id="shortlistTitle">Best agent fit</h2>
-            </div>
-            <div class="sort-cluster">
-              <label for="sortSelect">Sort</label>
-              <select id="sortSelect" class="field-control small">
-                <option value="fit">Best fit</option>
-                <option value="risk">Lowest risk</option>
-                <option value="coverage">Evidence coverage</option>
-                <option value="freshness">Freshest data</option>
-                <option value="steward">Steward priority</option>
-              </select>
-            </div>
-          </div>
-
-          <div class="agent-grid" id="agentGrid" aria-live="polite"></div>
-        </section>
-      </section>
-
-      <section class="two-column-section" id="pulse">
+      <section class="snap-section workspace-section" id="compare" aria-labelledby="compareTitle">
         <div class="section-heading reveal">
           <div>
-            <p class="eyebrow">Benchmark pulse</p>
-            <h2>Behavior signals</h2>
+            <p class="eyebrow"><span></span> Production fit</p>
+            <h2 id="compareTitle">Compare agents</h2>
+            <p>Scenario match scores are calculated from your filters. They are not external benchmark scores.</p>
           </div>
-          <span class="status-pill">Sandbox + public evidence</span>
+          <div class="result-count"><strong id="resultCount">38</strong><span>matches</span></div>
         </div>
 
-        <div class="pulse-board glass-surface reveal delay-1">
-          <div class="pulse-map" id="pulseMap" aria-label="Benchmark performance map"></div>
-          <div class="pulse-copy">
-            <h3>Fit is contextual</h3>
-            <p>AgentFinder ranks against the workflow brief, not a universal leaderboard. Deployment controls, auditability, and evidence freshness change the score.</p>
-            <div class="mini-bars" id="miniBars"></div>
-          </div>
+        <div class="filter-surface reveal delay-1" aria-label="Agent filters">
+          <label class="control-field search-field" for="agentSearch">
+            <span>Search directory</span>
+            <input id="agentSearch" type="search" placeholder="Name, company, or capability" autocomplete="off">
+          </label>
+          <label class="control-field" for="useCaseSelect">
+            <span>Workflow</span>
+            <select id="useCaseSelect">
+              <option value="all">Any workflow</option>
+              <option value="coding">Software delivery</option>
+              <option value="browser">Browser operations</option>
+              <option value="research">Research</option>
+              <option value="automation">Workflow automation</option>
+              <option value="enterprise">Enterprise operations</option>
+              <option value="sales">Sales</option>
+              <option value="support">Customer support</option>
+              <option value="data">Data work</option>
+            </select>
+          </label>
+          <label class="control-field" for="autonomySelect">
+            <span>Control ceiling</span>
+            <select id="autonomySelect">
+              <option value="all">Any control model</option>
+              <option value="assist">Assist only</option>
+              <option value="approval">Acts with approval</option>
+              <option value="autonomous">Autonomous allowed</option>
+            </select>
+          </label>
+          <label class="control-field" for="deploymentSelect">
+            <span>Deployment</span>
+            <select id="deploymentSelect">
+              <option value="all">Any deployment</option>
+              <option value="cloud">Cloud</option>
+              <option value="hybrid">Hybrid</option>
+              <option value="self-host">Self-hosted</option>
+            </select>
+          </label>
+          <label class="control-field" for="sortSelect">
+            <span>Sort</span>
+            <select id="sortSelect">
+              <option value="fit">Best match</option>
+              <option value="evidence">Source depth</option>
+              <option value="name">Name</option>
+              <option value="steward">Steward priority</option>
+            </select>
+          </label>
+          <button class="quiet-command pressable reset-command" id="resetFilters" type="button">Reset</button>
         </div>
+
+        <div class="category-tabs reveal delay-1" role="group" aria-label="Agent category">
+          <button class="category-tab active" type="button" data-category="all">All</button>
+          <button class="category-tab" type="button" data-category="enterprise">Enterprise</button>
+          <button class="category-tab" type="button" data-category="coding">Coding</button>
+          <button class="category-tab" type="button" data-category="browser">Browser</button>
+          <button class="category-tab" type="button" data-category="chat">General</button>
+          <button class="category-tab" type="button" data-category="framework">Frameworks</button>
+        </div>
+
+        <div class="agent-grid" id="agentGrid" aria-live="polite"></div>
+        <button class="load-more pressable" id="loadMoreButton" type="button">Load more agents</button>
       </section>
 
-      <section class="two-column-section" id="signals">
+      <section class="snap-section workspace-section" id="pulse" aria-labelledby="pulseTitle">
         <div class="section-heading reveal">
           <div>
-            <p class="eyebrow">Market signals</p>
-            <h2>Release and risk watch</h2>
+            <p class="eyebrow"><span></span> Performance context</p>
+            <h2 id="pulseTitle">Benchmark pulse</h2>
+            <p>Product-level fit and model-level benchmark evidence stay separate, so unlike signals are not collapsed into one score.</p>
           </div>
-          <button class="ghost-button compact magnetic" id="shuffleSignals" type="button">Refresh view</button>
+          <span class="source-status"><i></i> 2 live benchmark surfaces</span>
         </div>
 
-        <div class="signal-lanes" id="signalLanes"></div>
+        <div class="pulse-layout">
+          <div class="pulse-plot glass-panel reveal delay-1" id="pulsePlot" aria-label="Filtered agent fit and source-depth map">
+            <div class="plot-axis axis-y"><span>More evidence</span></div>
+            <div class="plot-axis axis-x"><span>Stronger scenario match</span></div>
+            <div class="plot-grid" aria-hidden="true"></div>
+            <div id="pulseNodes"></div>
+          </div>
+          <div class="benchmark-stack reveal delay-2" id="benchmarkCards"></div>
+        </div>
       </section>
 
-      <section class="steward-section" id="steward">
-        <div class="steward-header reveal">
+      <section class="snap-section workspace-section" id="signals" aria-labelledby="signalsTitle">
+        <div class="section-heading reveal">
           <div>
-            <p class="eyebrow">Internal data agent</p>
-            <h2>Data Steward</h2>
-            <p>Turn this feature on to let the internal agent sort records, flag weak evidence, and draft management notes for the dataset.</p>
+            <p class="eyebrow"><span></span> Research provenance</p>
+            <h2 id="signalsTitle">Source ledger</h2>
+            <p>Directory scale, research depth, benchmark performance, and market activity are tracked as different kinds of evidence.</p>
           </div>
+          <span class="source-status"><i></i> Checked Jul 16</span>
+        </div>
 
-          <label class="toggle">
+        <div class="ledger" id="sourceLedger"></div>
+        <div class="method-note reveal">
+          <span>Method note</span>
+          <p>Cookie.fun is used as a market and mindshare lens for tokenized agent projects. Its financial signals do not affect production-fit rankings.</p>
+          <a href="https://agents.cookie.fun/" target="_blank" rel="noreferrer">Open market lens</a>
+        </div>
+      </section>
+
+      <section class="snap-section workspace-section steward-section" id="steward" aria-labelledby="stewardTitle">
+        <div class="section-heading steward-heading reveal">
+          <div>
+            <p class="eyebrow"><span></span> Internal data agent</p>
+            <h2 id="stewardTitle">Data Steward</h2>
+            <p>Review thinly sourced records, separate agent products from model benchmarks, and prioritize the next research pass.</p>
+          </div>
+          <label class="mode-toggle">
             <input id="stewardToggle" type="checkbox">
-            <span class="toggle-track" aria-hidden="true"><span></span></span>
-            <strong>Steward mode</strong>
+            <span class="toggle-track" aria-hidden="true"><i></i></span>
+            <strong id="stewardModeLabel">Off</strong>
           </label>
         </div>
 
-        <div class="steward-grid">
-          <div class="glass-surface steward-console reveal delay-1">
-            <div class="console-topline">
-              <span class="status-dot" id="stewardDot"></span>
-              <strong id="stewardState">Offline</strong>
+        <div class="steward-layout">
+          <section class="steward-console glass-panel reveal delay-1" aria-labelledby="consoleTitle">
+            <div class="console-bar">
+              <span><i id="stewardDot"></i><strong id="consoleTitle">Steward offline</strong></span>
+              <small id="lastRunLabel">No run this session</small>
             </div>
-            <div class="console-output" id="stewardOutput" aria-live="polite">
-              Enable Steward mode to inspect the dataset and prepare a review queue.
+            <pre id="stewardOutput" aria-live="polite">Enable Data Steward to prepare a source-quality review queue.</pre>
+            <div class="console-actions">
+              <button class="primary-action pressable" id="runSteward" type="button" disabled>Run review pass</button>
+              <button class="secondary-action pressable" id="applyStewardSort" type="button" disabled>Apply queue sort</button>
             </div>
-            <div class="button-row">
-              <button id="runSteward" class="primary-button magnetic" type="button" disabled>Run steward pass</button>
-              <button id="applyStewardSort" class="secondary-button magnetic" type="button" disabled>Apply sort</button>
-            </div>
-          </div>
+          </section>
 
-          <div class="dataset-table glass-surface reveal delay-2">
-            <div class="table-header">
-              <h3>Dataset queue</h3>
-              <span id="queueStatus">Manual order</span>
+          <section class="queue-panel reveal delay-2" aria-labelledby="queueTitle">
+            <div class="queue-heading">
+              <div><p class="eyebrow"><span></span> Research queue</p><h3 id="queueTitle">Records needing depth</h3></div>
+              <strong id="queueStatus">Manual order</strong>
             </div>
-            <div class="table-scroll">
+            <div class="table-wrap">
               <table>
-                <thead>
-                  <tr>
-                    <th>Agent</th>
-                    <th>Category</th>
-                    <th>Evidence</th>
-                    <th>Risk</th>
-                    <th>Review</th>
-                  </tr>
-                </thead>
+                <thead><tr><th>Agent</th><th>Source depth</th><th>Control</th><th>Priority</th></tr></thead>
                 <tbody id="datasetRows"></tbody>
               </table>
             </div>
-          </div>
+          </section>
         </div>
       </section>
+
+      <footer>
+        <a class="brand-lockup" href="#dashboard"><span class="brand-mark">A/</span><span><strong>AgentFinder</strong><small>Agent intelligence</small></span></a>
+        <p>Independent product research. Source facts checked Jul 16, 2026.</p>
+      </footer>
     </main>
 
-    <aside class="compare-drawer" id="compareDrawer" aria-label="Selected comparison" aria-hidden="true">
-      <div class="drawer-header">
-        <strong>Compare queue</strong>
-        <button id="closeDrawer" class="icon-button" type="button" aria-label="Close comparison">x</button>
+    <aside class="compare-tray" id="compareTray" aria-label="Agent comparison queue" aria-hidden="true">
+      <div class="tray-heading">
+        <span><strong>Compare queue</strong><small id="compareCount">0 of 4 selected</small></span>
+        <button class="close-button" id="closeTray" type="button" aria-label="Clear comparison" title="Clear comparison">X</button>
       </div>
-      <div id="compareList" class="compare-list"></div>
+      <div class="compare-list" id="compareList"></div>
     </aside>
 
-    <dialog id="briefDialog">
-      <form method="dialog" class="brief-dialog">
-        <button class="icon-button dialog-close" value="close" aria-label="Close brief">x</button>
-        <p class="eyebrow">Decision summary</p>
-        <h2>AgentFinder brief</h2>
-        <div id="briefContent"></div>
-        <button class="primary-button" value="close">Done</button>
-      </form>
+    <dialog id="agentDialog">
+      <div class="profile-dialog">
+        <button class="close-button dialog-close" id="closeAgentDialog" type="button" aria-label="Close profile" title="Close profile">X</button>
+        <div id="agentDialogContent"></div>
+      </div>
     </dialog>
 
-    <script src="app.js"></script>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script src="data.js?v=20260716-2"></script>
+    <script src="app.js?v=20260716-2"></script>
   </body>
 </html>

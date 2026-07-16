@@ -1,617 +1,84 @@
-const agents = [
-  {
-    id: "codex",
-    name: "Codex",
-    company: "OpenAI",
-    category: "Software delivery",
-    useCases: ["coding", "research"],
-    autonomy: "approval",
-    integrations: ["code", "browser"],
-    guardrails: ["human approval", "workspace sandbox", "audit trail"],
-    fit: 92,
-    reliability: 86,
-    coverage: 82,
-    freshness: 92,
-    cost: "$$",
-    risk: 2,
-    evidence: "Verified workspace behavior, public docs, user testing",
-    lastVerified: "2026-07-12",
-    color: "#35e8ff",
-    note: "Strong fit when code access, reviewable diffs, and controlled execution matter."
-  },
-  {
-    id: "agentforce",
-    name: "Agentforce",
-    company: "Salesforce",
-    category: "Enterprise orchestration",
-    useCases: ["sales", "support", "enterprise"],
-    autonomy: "approval",
-    integrations: ["crm", "email", "calendar"],
-    guardrails: ["enterprise policy", "CRM permissions", "handoff controls"],
-    fit: 88,
-    reliability: 82,
-    coverage: 76,
-    freshness: 84,
-    cost: "$$$",
-    risk: 3,
-    evidence: "Vendor docs, public demos, enterprise signals",
-    lastVerified: "2026-07-03",
-    color: "#b7ff5a",
-    note: "Best when Salesforce data is already the operating center."
-  },
-  {
-    id: "zapier",
-    name: "Zapier Agents",
-    company: "Zapier",
-    category: "Workflow automation",
-    useCases: ["sales", "support", "enterprise"],
-    autonomy: "autonomous",
-    integrations: ["email", "crm", "calendar", "browser"],
-    guardrails: ["app scopes", "task configuration", "run history"],
-    fit: 84,
-    reliability: 78,
-    coverage: 73,
-    freshness: 77,
-    cost: "$$",
-    risk: 4,
-    evidence: "Product docs, marketplace coverage, sandbox tests",
-    lastVerified: "2026-06-28",
-    color: "#ff4fd8",
-    note: "Broad integration reach; review permissions before enabling autonomous runs."
-  },
-  {
-    id: "cursor",
-    name: "Cursor Background Agents",
-    company: "Anysphere",
-    category: "Software delivery",
-    useCases: ["coding"],
-    autonomy: "approval",
-    integrations: ["code"],
-    guardrails: ["branch isolation", "review flow"],
-    fit: 81,
-    reliability: 75,
-    coverage: 69,
-    freshness: 88,
-    cost: "$$",
-    risk: 3,
-    evidence: "Product docs, user reports, release notes",
-    lastVerified: "2026-07-09",
-    color: "#8f7cff",
-    note: "Useful for parallel coding tasks when review discipline is strong."
-  },
-  {
-    id: "replit",
-    name: "Replit Agent",
-    company: "Replit",
-    category: "App building",
-    useCases: ["coding"],
-    autonomy: "approval",
-    integrations: ["code", "browser"],
-    guardrails: ["workspace runtime", "preview loop"],
-    fit: 79,
-    reliability: 72,
-    coverage: 71,
-    freshness: 79,
-    cost: "$$",
-    risk: 3,
-    evidence: "Public product behavior, docs, user tests",
-    lastVerified: "2026-06-22",
-    color: "#ffd166",
-    note: "Good for prototype loops and hosted app iteration."
-  },
-  {
-    id: "glean",
-    name: "Glean Agents",
-    company: "Glean",
-    category: "Enterprise knowledge",
-    useCases: ["research", "enterprise", "support"],
-    autonomy: "draft",
-    integrations: ["browser", "crm"],
-    guardrails: ["identity-aware retrieval", "admin controls"],
-    fit: 77,
-    reliability: 80,
-    coverage: 68,
-    freshness: 75,
-    cost: "$$$",
-    risk: 2,
-    evidence: "Vendor docs, enterprise references",
-    lastVerified: "2026-06-19",
-    color: "#5df2a7",
-    note: "Strong fit for permissioned enterprise search and internal workflows."
-  },
-  {
-    id: "sierra",
-    name: "Sierra",
-    company: "Sierra",
-    category: "Customer experience",
-    useCases: ["support", "sales"],
-    autonomy: "autonomous",
-    integrations: ["email", "crm", "browser"],
-    guardrails: ["brand controls", "handoff rules", "conversation monitoring"],
-    fit: 76,
-    reliability: 79,
-    coverage: 61,
-    freshness: 69,
-    cost: "$$$",
-    risk: 4,
-    evidence: "Public customer stories, vendor claims",
-    lastVerified: "2026-06-11",
-    color: "#ff8c42",
-    note: "Promising for high-volume customer journeys; needs private evals."
-  },
-  {
-    id: "lindy",
-    name: "Lindy",
-    company: "Lindy",
-    category: "Personal operations",
-    useCases: ["sales", "research", "enterprise"],
-    autonomy: "autonomous",
-    integrations: ["email", "calendar", "browser"],
-    guardrails: ["task approvals", "connected app scopes"],
-    fit: 74,
-    reliability: 71,
-    coverage: 65,
-    freshness: 74,
-    cost: "$$",
-    risk: 4,
-    evidence: "Product docs, user reports",
-    lastVerified: "2026-06-25",
-    color: "#35e8ff",
-    note: "Flexible assistant workflows; scope controls determine safety."
-  },
-  {
-    id: "harvey",
-    name: "Harvey",
-    company: "Harvey",
-    category: "Legal work",
-    useCases: ["research", "enterprise"],
-    autonomy: "draft",
-    integrations: ["browser"],
-    guardrails: ["professional review", "enterprise controls"],
-    fit: 72,
-    reliability: 78,
-    coverage: 58,
-    freshness: 62,
-    cost: "$$$",
-    risk: 3,
-    evidence: "Public customer references, vendor claims",
-    lastVerified: "2026-05-29",
-    color: "#ff4fd8",
-    note: "Specialized legal drafting and research; verify scope in private pilots."
-  },
-  {
-    id: "crewai",
-    name: "CrewAI",
-    company: "Open source",
-    category: "Agent framework",
-    useCases: ["coding", "research", "enterprise"],
-    autonomy: "autonomous",
-    integrations: ["browser", "code"],
-    guardrails: ["developer-defined", "runtime controls"],
-    fit: 69,
-    reliability: 63,
-    coverage: 74,
-    freshness: 81,
-    cost: "$",
-    risk: 5,
-    evidence: "Open-source project, community examples",
-    lastVerified: "2026-07-05",
-    color: "#b7ff5a",
-    note: "Flexible framework; production safety depends on implementation."
-  },
-  {
-    id: "copilotstudio",
-    name: "Copilot Studio",
-    company: "Microsoft",
-    category: "Enterprise orchestration",
-    useCases: ["support", "enterprise", "sales"],
-    autonomy: "approval",
-    integrations: ["email", "calendar", "crm"],
-    guardrails: ["tenant controls", "connector governance", "admin review"],
-    fit: 83,
-    reliability: 81,
-    coverage: 72,
-    freshness: 78,
-    cost: "$$$",
-    risk: 3,
-    evidence: "Vendor docs, enterprise deployment signals",
-    lastVerified: "2026-06-30",
-    color: "#8f7cff",
-    note: "Strong option for Microsoft-centered organizations."
-  },
-  {
-    id: "manus",
-    name: "Manus",
-    company: "Monica",
-    category: "General agent",
-    useCases: ["research", "sales", "coding"],
-    autonomy: "autonomous",
-    integrations: ["browser", "code"],
-    guardrails: ["task environment", "user review"],
-    fit: 70,
-    reliability: 66,
-    coverage: 55,
-    freshness: 73,
-    cost: "$$",
-    risk: 5,
-    evidence: "Public demos, user reports",
-    lastVerified: "2026-06-14",
-    color: "#ffd166",
-    note: "Generalist agent profile; requires strong evidence checks before sensitive use."
-  }
-];
-
-const signals = [
-  {
-    title: "Agent runtime added approval checkpoints",
-    type: "Guardrail",
-    date: "Today",
-    impact: "High trust impact",
-    color: "#5df2a7",
-    body: "Approval gates and auditable action logs increase enterprise deployment confidence."
-  },
-  {
-    title: "New CRM connector support",
-    type: "Availability",
-    date: "2 days ago",
-    impact: "Medium fit impact",
-    color: "#35e8ff",
-    body: "Agent coverage improves for sales and support workflows that depend on account context."
-  },
-  {
-    title: "User reports inconsistent browser task completion",
-    type: "Risk",
-    date: "5 days ago",
-    impact: "Review required",
-    color: "#ff6b7a",
-    body: "Browser-heavy autonomous tasks should be retested before production enablement."
-  },
-  {
-    title: "Framework release improves multi-agent tracing",
-    type: "Benchmark",
-    date: "1 week ago",
-    impact: "Medium trust impact",
-    color: "#b7ff5a",
-    body: "Trace visibility makes failures easier to inspect and rollback in custom deployments."
-  },
-  {
-    title: "Enterprise pricing page changed",
-    type: "Pricing",
-    date: "9 days ago",
-    impact: "Procurement impact",
-    color: "#ffd166",
-    body: "Total cost score should be refreshed before shortlisting at volume."
-  },
-  {
-    title: "New customer support case study",
-    type: "Adoption",
-    date: "12 days ago",
-    impact: "Evidence impact",
-    color: "#ff4fd8",
-    body: "Adds market proof, but should be separated from verified benchmark behavior."
-  }
-];
+const sourceById = new Map(SOURCE_CATALOG.map((source) => [source.id, source]));
 
 const state = {
-  selected: new Set(),
   filters: {
+    search: "",
     useCase: "all",
+    category: "all",
     autonomy: "all",
-    risk: 3,
-    integrations: []
+    deployment: "all"
   },
   sort: "fit",
+  visibleCount: 12,
+  selected: new Set(),
   stewardOnline: localStorage.getItem("agentfinder-steward") === "true",
-  stewardSorted: false,
-  signalOffset: 0
+  stewardSorted: false
 };
 
 const els = {
-  grid: document.querySelector("#agentGrid"),
+  globalSearch: document.querySelector("#globalSearch"),
+  agentSearch: document.querySelector("#agentSearch"),
   useCase: document.querySelector("#useCaseSelect"),
   autonomy: document.querySelector("#autonomySelect"),
-  risk: document.querySelector("#riskRange"),
-  integrations: Array.from(document.querySelectorAll(".integration-filter")),
+  deployment: document.querySelector("#deploymentSelect"),
   sort: document.querySelector("#sortSelect"),
-  reset: document.querySelector("#resetFilters"),
-  drawer: document.querySelector("#compareDrawer"),
-  compareList: document.querySelector("#compareList"),
-  closeDrawer: document.querySelector("#closeDrawer"),
-  briefButton: document.querySelector("#briefButton"),
-  briefDialog: document.querySelector("#briefDialog"),
-  briefContent: document.querySelector("#briefContent"),
+  resetFilters: document.querySelector("#resetFilters"),
+  categoryTabs: Array.from(document.querySelectorAll(".category-tab")),
+  agentGrid: document.querySelector("#agentGrid"),
+  resultCount: document.querySelector("#resultCount"),
   trackedCount: document.querySelector("#trackedCount"),
-  verifiedCount: document.querySelector("#verifiedCount"),
-  needsReviewCount: document.querySelector("#needsReviewCount"),
-  coverageScore: document.querySelector("#coverageScore"),
-  pulseMap: document.querySelector("#pulseMap"),
-  miniBars: document.querySelector("#miniBars"),
-  signalLanes: document.querySelector("#signalLanes"),
-  shuffleSignals: document.querySelector("#shuffleSignals"),
+  navAgentCount: document.querySelector("#navAgentCount"),
+  reviewCount: document.querySelector("#reviewCount"),
+  loadMore: document.querySelector("#loadMoreButton"),
+  pulseNodes: document.querySelector("#pulseNodes"),
+  benchmarkCards: document.querySelector("#benchmarkCards"),
+  sourceLedger: document.querySelector("#sourceLedger"),
   stewardToggle: document.querySelector("#stewardToggle"),
+  stewardModeLabel: document.querySelector("#stewardModeLabel"),
+  stewardNavDot: document.querySelector("#stewardNavDot"),
   stewardDot: document.querySelector("#stewardDot"),
-  stewardState: document.querySelector("#stewardState"),
   stewardOutput: document.querySelector("#stewardOutput"),
+  stewardTitle: document.querySelector("#consoleTitle"),
+  lastRunLabel: document.querySelector("#lastRunLabel"),
   runSteward: document.querySelector("#runSteward"),
   applyStewardSort: document.querySelector("#applyStewardSort"),
   datasetRows: document.querySelector("#datasetRows"),
   queueStatus: document.querySelector("#queueStatus"),
+  compareTray: document.querySelector("#compareTray"),
+  compareCount: document.querySelector("#compareCount"),
+  compareList: document.querySelector("#compareList"),
+  closeTray: document.querySelector("#closeTray"),
+  agentDialog: document.querySelector("#agentDialog"),
+  agentDialogContent: document.querySelector("#agentDialogContent"),
+  closeAgentDialog: document.querySelector("#closeAgentDialog"),
   themeButton: document.querySelector("#themeButton"),
-  heroSignal: document.querySelector("#heroSignal")
+  mobileMenuButton: document.querySelector("#mobileMenuButton"),
+  sideRail: document.querySelector("#sideRail"),
+  railProgress: document.querySelector("#railProgress"),
+  heroPanel: document.querySelector("#heroPanel"),
+  toast: document.querySelector("#toast")
 };
 
-function daysSince(dateString) {
-  const now = new Date("2026-07-15T12:00:00-04:00");
-  const then = new Date(`${dateString}T12:00:00-04:00`);
-  return Math.max(0, Math.round((now - then) / 86400000));
+let toastTimer;
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#039;");
 }
 
-function autonomyRank(value) {
-  return { assist: 1, draft: 2, approval: 3, autonomous: 4 }[value] || 0;
-}
-
-function matchesFilters(agent) {
-  const useCaseMatch = state.filters.useCase === "all" || agent.useCases.includes(state.filters.useCase);
-  const autonomyMatch = state.filters.autonomy === "all" || autonomyRank(agent.autonomy) <= autonomyRank(state.filters.autonomy);
-  const riskMatch = agent.risk <= Number(state.filters.risk);
-  const integrationMatch = state.filters.integrations.every((item) => agent.integrations.includes(item));
-  return useCaseMatch && autonomyMatch && riskMatch && integrationMatch;
-}
-
-function scoreAgent(agent) {
-  const useCaseBoost = state.filters.useCase !== "all" && agent.useCases.includes(state.filters.useCase) ? 8 : 0;
-  const integrationBoost = state.filters.integrations.filter((item) => agent.integrations.includes(item)).length * 3;
-  const riskPenalty = Math.max(0, agent.risk - Number(state.filters.risk)) * 12;
-  const freshnessPenalty = Math.min(12, daysSince(agent.lastVerified) / 5);
-  return Math.round(Math.max(0, Math.min(99, agent.fit + useCaseBoost + integrationBoost - riskPenalty - freshnessPenalty)));
-}
-
-function getFilteredAgents() {
-  const enriched = agents
-    .filter(matchesFilters)
-    .map((agent) => ({ ...agent, computedFit: scoreAgent(agent), reviewScore: getReviewScore(agent) }));
-
-  const sorters = {
-    fit: (a, b) => b.computedFit - a.computedFit,
-    risk: (a, b) => a.risk - b.risk || b.computedFit - a.computedFit,
-    coverage: (a, b) => b.coverage - a.coverage,
-    freshness: (a, b) => b.freshness - a.freshness,
-    steward: (a, b) => b.reviewScore - a.reviewScore
-  };
-
-  return enriched.sort(sorters[state.sort] || sorters.fit);
-}
-
-function getReviewScore(agent) {
-  const stale = daysSince(agent.lastVerified) > 30 ? 25 : 0;
-  const weakEvidence = agent.coverage < 65 ? 25 : 0;
-  const highRisk = agent.risk >= 4 ? 22 : 0;
-  const autonomous = agent.autonomy === "autonomous" ? 10 : 0;
-  return stale + weakEvidence + highRisk + autonomous;
-}
-
-function riskLabel(risk) {
-  if (risk <= 2) return "Low risk";
-  if (risk === 3) return "Managed risk";
-  return "High oversight";
-}
-
-function renderAgents() {
-  const list = getFilteredAgents();
-  els.grid.innerHTML = "";
-
-  if (!list.length) {
-    els.grid.innerHTML = `<div class="glass-surface steward-console"><h3>No agents match this brief</h3><p class="agent-meta">Loosen risk tolerance or remove a required integration.</p></div>`;
-    return;
-  }
-
-  list.forEach((agent) => {
-    const card = document.createElement("article");
-    card.className = "agent-card magnetic";
-    card.style.setProperty("--agent-color", agent.color);
-    card.style.setProperty("--score", agent.computedFit);
-    card.dataset.agentId = agent.id;
-    card.innerHTML = `
-      <div class="card-topline">
-        <div class="agent-logo" aria-hidden="true">${initials(agent.name)}</div>
-        <div class="fit-score" aria-label="${agent.computedFit} fit score">${agent.computedFit}</div>
-      </div>
-      <h3>${agent.name}</h3>
-      <div class="agent-meta">${agent.company} - ${agent.category}</div>
-      <div class="tag-row">
-        ${agent.useCases.slice(0, 3).map((tag) => `<span class="tag">${labelize(tag)}</span>`).join("")}
-        <span class="tag">${labelize(agent.autonomy)}</span>
-      </div>
-      <div class="score-line"><span>Reliability</span><progress max="100" value="${agent.reliability}"></progress><strong>${agent.reliability}</strong></div>
-      <div class="score-line"><span>Evidence</span><progress max="100" value="${agent.coverage}"></progress><strong>${agent.coverage}</strong></div>
-      <p class="agent-meta">${agent.note}</p>
-      <div class="card-footer">
-        <span class="risk-pill">${riskLabel(agent.risk)}</span>
-        <button class="secondary-button compact magnetic compare-button" type="button" data-agent-id="${agent.id}">${state.selected.has(agent.id) ? "Queued" : "Compare"}</button>
-      </div>
-    `;
-    els.grid.appendChild(card);
-  });
-
-  attachMotionTargets();
-}
-
-function renderMetrics() {
-  const verified = agents.filter((agent) => agent.coverage >= 70).length;
-  const review = agents.filter((agent) => getReviewScore(agent) >= 35).length;
-  const coverage = Math.round(agents.reduce((sum, agent) => sum + agent.coverage, 0) / agents.length);
-  els.trackedCount.textContent = agents.length;
-  els.verifiedCount.textContent = verified;
-  els.needsReviewCount.textContent = review;
-  els.coverageScore.textContent = `${coverage}%`;
-}
-
-function renderPulse() {
-  els.pulseMap.innerHTML = "";
-  getFilteredAgents().slice(0, 9).forEach((agent, index) => {
-    const node = document.createElement("button");
-    node.type = "button";
-    node.className = "pulse-node";
-    const x = 15 + ((agent.reliability + index * 13) % 72);
-    const y = 14 + ((agent.coverage + index * 17) % 70);
-    const size = 44 + Math.round(agent.computedFit / 2.8);
-    node.style.setProperty("--x", `${x}%`);
-    node.style.setProperty("--y", `${y}%`);
-    node.style.setProperty("--size", `${size}px`);
-    node.style.setProperty("--color", agent.color);
-    node.textContent = initials(agent.name);
-    node.title = `${agent.name}: ${agent.computedFit} fit`;
-    node.addEventListener("click", () => {
-      state.selected.add(agent.id);
-      renderCompareDrawer();
-    });
-    els.pulseMap.appendChild(node);
-  });
-
-  const dimensions = [
-    ["Task fit", average("fit"), "#35e8ff"],
-    ["Reliability", average("reliability"), "#b7ff5a"],
-    ["Evidence", average("coverage"), "#ff4fd8"],
-    ["Freshness", average("freshness"), "#ffd166"]
-  ];
-
-  els.miniBars.innerHTML = dimensions.map(([label, value, color]) => `
-    <div class="mini-bar" style="--value:${value}%;--color:${color}">
-      <span>${label}</span><span></span><strong>${value}</strong>
-    </div>
-  `).join("");
-}
-
-function renderSignals() {
-  const rotated = [...signals.slice(state.signalOffset), ...signals.slice(0, state.signalOffset)];
-  els.signalLanes.innerHTML = rotated.slice(0, 3).map((signal) => `
-    <article class="signal-card glass-surface agent-card magnetic" style="--agent-color:${signal.color}">
-      <span class="signal-impact" style="--impact-color:${signal.color}">${signal.type}</span>
-      <h3>${signal.title}</h3>
-      <time>${signal.date}</time>
-      <p>${signal.body}</p>
-      <span class="risk-pill">${signal.impact}</span>
-    </article>
-  `).join("");
-  attachMotionTargets();
-}
-
-function renderDataset() {
-  const rows = [...agents].sort((a, b) => {
-    if (state.stewardSorted) return getReviewScore(b) - getReviewScore(a);
-    return a.name.localeCompare(b.name);
-  });
-
-  els.datasetRows.innerHTML = rows.map((agent) => {
-    const score = getReviewScore(agent);
-    const review = score >= 55 ? "Priority" : score >= 30 ? "Review" : "Current";
-    return `
-      <tr>
-        <td><strong>${agent.name}</strong><br><span class="agent-meta">${agent.company}</span></td>
-        <td>${agent.category}</td>
-        <td>${agent.coverage}%</td>
-        <td>${riskLabel(agent.risk)}</td>
-        <td><span class="risk-pill">${review}</span></td>
-      </tr>
-    `;
-  }).join("");
-
-  els.queueStatus.textContent = state.stewardSorted ? "Steward priority order" : "Manual order";
-}
-
-function renderStewardState() {
-  els.stewardToggle.checked = state.stewardOnline;
-  els.runSteward.disabled = !state.stewardOnline;
-  els.applyStewardSort.disabled = !state.stewardOnline;
-  els.stewardDot.classList.toggle("online", state.stewardOnline);
-  els.stewardState.textContent = state.stewardOnline ? "Online" : "Offline";
-
-  if (!state.stewardOnline) {
-    els.stewardOutput.textContent = "Enable Steward mode to inspect the dataset and prepare a review queue.";
-  }
-}
-
-function runStewardPass() {
-  const stale = agents.filter((agent) => daysSince(agent.lastVerified) > 30);
-  const weak = agents.filter((agent) => agent.coverage < 65);
-  const risky = agents.filter((agent) => agent.risk >= 4);
-  const priority = [...agents].sort((a, b) => getReviewScore(b) - getReviewScore(a)).slice(0, 4);
-
-  els.stewardOutput.textContent = [
-    "Steward pass complete.",
-    "",
-    `${stale.length} records have verification older than 30 days.`,
-    `${weak.length} records need stronger evidence coverage.`,
-    `${risky.length} records need explicit approval and rollback notes before sensitive deployment.`,
-    "",
-    "Priority queue:",
-    ...priority.map((agent, index) => `${index + 1}. ${agent.name}: ${stewardReason(agent)}`)
-  ].join("\n");
-}
-
-function stewardReason(agent) {
-  const reasons = [];
-  if (daysSince(agent.lastVerified) > 30) reasons.push("refresh verification date");
-  if (agent.coverage < 65) reasons.push("add stronger evidence");
-  if (agent.risk >= 4) reasons.push("review autonomy risk");
-  if (agent.autonomy === "autonomous") reasons.push("confirm action approvals");
-  return reasons.join(", ") || "record is current";
-}
-
-function renderCompareDrawer() {
-  const selected = agents.filter((agent) => state.selected.has(agent.id));
-  els.drawer.classList.toggle("open", selected.length > 0);
-  els.drawer.setAttribute("aria-hidden", selected.length ? "false" : "true");
-  els.compareList.innerHTML = selected.map((agent) => `
-    <div class="compare-item">
-      <strong>${agent.name}</strong>
-      <small>${agent.category} - ${riskLabel(agent.risk)} - evidence ${agent.coverage}%</small>
-      <p class="agent-meta">${agent.note}</p>
-    </div>
-  `).join("");
-  renderAgents();
-}
-
-function openBrief() {
-  const list = getFilteredAgents().slice(0, 3);
-  els.briefContent.innerHTML = `
-    <p><strong>Brief:</strong> ${labelize(state.filters.useCase)} workflow, ${labelize(state.filters.autonomy)} autonomy ceiling, risk tolerance ${state.filters.risk}/5.</p>
-    <p><strong>Top pick:</strong> ${list[0]?.name || "No matching agent"}${list[0] ? `, with ${list[0].computedFit} fit and ${riskLabel(list[0].risk).toLowerCase()}.` : "."}</p>
-    <p><strong>Why:</strong> ${list[0]?.note || "Adjust filters to generate a ranked recommendation."}</p>
-    <p><strong>Review next:</strong> ${list.find((agent) => getReviewScore(agent) >= 35)?.name || "No urgent record"} should receive the next evidence check.</p>
-  `;
-  els.briefDialog.showModal();
-}
-
-function attachMotionTargets() {
-  document.querySelectorAll(".magnetic, .agent-card").forEach((target) => {
-    target.onpointermove = (event) => {
-      const rect = target.getBoundingClientRect();
-      const x = event.clientX - rect.left;
-      const y = event.clientY - rect.top;
-      const px = x / rect.width;
-      const py = y / rect.height;
-      target.style.setProperty("--mx", `${px * 100}%`);
-      target.style.setProperty("--my", `${py * 100}%`);
-      if (target.classList.contains("agent-card")) {
-        target.style.setProperty("--ry", `${(px - .5) * 5}deg`);
-        target.style.setProperty("--rx", `${-(py - .5) * 5}deg`);
-      }
-    };
-    target.onpointerleave = () => {
-      target.style.removeProperty("--rx");
-      target.style.removeProperty("--ry");
-    };
-  });
-}
-
-function average(key) {
-  return Math.round(agents.reduce((sum, agent) => sum + agent[key], 0) / agents.length);
+function labelize(value) {
+  return String(value)
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (character) => character.toUpperCase());
 }
 
 function initials(name) {
   return name
-    .split(" ")
+    .split(/\s+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0])
@@ -619,116 +86,538 @@ function initials(name) {
     .toUpperCase();
 }
 
-function labelize(value) {
-  if (value === "all") return "any";
-  return String(value).replace(/-/g, " ").replace(/\b\w/g, (char) => char.toUpperCase());
+function autonomyRank(value) {
+  return { assist: 1, approval: 2, autonomous: 3 }[value] || 99;
 }
 
-function syncFilters() {
+function sourceStrength(agent) {
+  const weight = { mit: 4, "aa-coding": 4, "agents-list": 2 };
+  return agent.sources.reduce((total, sourceId) => total + (weight[sourceId] || 1), 0);
+}
+
+function matchesFilters(agent) {
+  const query = state.filters.search.trim().toLowerCase();
+  const haystack = [agent.name, agent.company, agent.category, agent.note, ...agent.useCases, ...agent.integrations]
+    .join(" ")
+    .toLowerCase();
+  const searchMatch = !query || haystack.includes(query);
+  const useCaseMatch = state.filters.useCase === "all" || agent.useCases.includes(state.filters.useCase);
+  const categoryMatch = state.filters.category === "all" || agent.category === state.filters.category;
+  const autonomyMatch = state.filters.autonomy === "all" || autonomyRank(agent.autonomy) <= autonomyRank(state.filters.autonomy);
+  const deploymentMatch = state.filters.deployment === "all" || agent.deployment === state.filters.deployment;
+  return searchMatch && useCaseMatch && categoryMatch && autonomyMatch && deploymentMatch;
+}
+
+function scoreAgent(agent) {
+  let score = 58;
+  score += state.filters.useCase === "all" ? 8 : 22;
+  score += state.filters.category === "all" ? 4 : 10;
+  score += state.filters.autonomy === "all" ? 4 : 8;
+  score += state.filters.deployment === "all" ? 4 : 9;
+  score += Math.min(10, sourceStrength(agent));
+  if (agent.autonomy === "autonomous") score -= 3;
+  return Math.max(0, Math.min(99, Math.round(score)));
+}
+
+function stewardScore(agent) {
+  let score = 0;
+  if (agent.sources.length === 1) score += 25;
+  if (agent.sources.every((source) => source === "agents-list")) score += 22;
+  if (!agent.sources.includes("mit") && !agent.sources.includes("aa-coding")) score += 12;
+  if (agent.autonomy === "autonomous") score += 18;
+  if (agent.category === "framework") score += 8;
+  return score;
+}
+
+function getRankedAgents() {
+  const enriched = AGENT_DATA
+    .filter(matchesFilters)
+    .map((agent) => ({ ...agent, match: scoreAgent(agent), review: stewardScore(agent) }));
+
+  const sorters = {
+    fit: (a, b) => b.match - a.match || b.sources.length - a.sources.length || a.name.localeCompare(b.name),
+    evidence: (a, b) => sourceStrength(b) - sourceStrength(a) || a.name.localeCompare(b.name),
+    name: (a, b) => a.name.localeCompare(b.name),
+    steward: (a, b) => b.review - a.review || a.name.localeCompare(b.name)
+  };
+
+  return enriched.sort(sorters[state.sort] || sorters.fit);
+}
+
+function sourcePills(agent) {
+  return agent.sources.map((sourceId) => {
+    const source = sourceById.get(sourceId);
+    return `<span class="source-pill" style="--source-color:${source.color}" title="${escapeHtml(source.name)}">${escapeHtml(source.short)}</span>`;
+  }).join("");
+}
+
+function renderMetrics() {
+  const review = AGENT_DATA.filter((agent) => stewardScore(agent) >= 45).length;
+  els.trackedCount.textContent = AGENT_DATA.length;
+  els.navAgentCount.textContent = AGENT_DATA.length;
+  els.reviewCount.textContent = review;
+}
+
+function renderAgents() {
+  const ranked = getRankedAgents();
+  const visible = ranked.slice(0, state.visibleCount);
+  els.resultCount.textContent = ranked.length;
+  els.agentGrid.innerHTML = "";
+
+  if (!ranked.length) {
+    els.agentGrid.innerHTML = `
+      <div class="empty-state">
+        <h3>No agents match this brief</h3>
+        <p>Reset a control or broaden the deployment model.</p>
+        <button class="quiet-command pressable" type="button" data-action="reset">Reset filters</button>
+      </div>`;
+    els.loadMore.hidden = true;
+    return;
+  }
+
+  els.agentGrid.innerHTML = visible.map((agent, index) => `
+    <article class="agent-card" data-agent-id="${agent.id}" style="--agent-color:${agent.accent}">
+      <div class="agent-topline">
+        <div class="agent-identity">
+          <span class="agent-avatar" aria-hidden="true">${initials(agent.name)}</span>
+          <span class="agent-rank">${String(index + 1).padStart(2, "0")}</span>
+        </div>
+        <span class="tag">${labelize(agent.category)}</span>
+      </div>
+      <h3>${escapeHtml(agent.name)}</h3>
+      <p class="agent-company">${escapeHtml(agent.company)} / ${labelize(agent.deployment)}</p>
+      <p class="agent-note">${escapeHtml(agent.note)}</p>
+      <div class="tag-row">
+        ${agent.useCases.slice(0, 3).map((item) => `<span class="tag">${labelize(item)}</span>`).join("")}
+        <span class="tag">${labelize(agent.autonomy)}</span>
+      </div>
+      <div class="source-row">${sourcePills(agent)}</div>
+      <div class="agent-footer">
+        <div class="match-score" title="Scenario match, not an external benchmark score"><strong>${agent.match}</strong><span>% match</span></div>
+        <div class="card-actions">
+          <button class="card-action" type="button" data-action="profile" data-agent-id="${agent.id}">Profile</button>
+          <button class="card-action ${state.selected.has(agent.id) ? "selected" : ""}" type="button" data-action="compare" data-agent-id="${agent.id}">${state.selected.has(agent.id) ? "Queued" : "Compare"}</button>
+        </div>
+      </div>
+    </article>`).join("");
+
+  els.loadMore.hidden = visible.length >= ranked.length;
+  attachCardMotion();
+}
+
+function bounded(value, minimum, maximum) {
+  return Math.min(maximum, Math.max(minimum, value));
+}
+
+function hashNumber(value) {
+  return Array.from(value).reduce((total, character) => (total * 31 + character.charCodeAt(0)) % 997, 17);
+}
+
+function renderPulse() {
+  const ranked = getRankedAgents().slice(0, 16);
+  els.pulseNodes.innerHTML = ranked.map((agent, index) => {
+    const jitter = hashNumber(agent.id);
+    const x = bounded(12 + ((agent.match - 70) / 29) * 75 + (jitter % 7), 10, 90);
+    const y = bounded(82 - sourceStrength(agent) * 7 + ((jitter % 9) - 4), 14, 84);
+    const size = bounded(42 + agent.sources.length * 8 + Math.round((agent.match - 75) / 4), 42, 66);
+    return `<button
+      class="pulse-node"
+      type="button"
+      data-agent-id="${agent.id}"
+      aria-label="Open ${escapeHtml(agent.name)} profile, ${agent.match} percent scenario match"
+      title="${escapeHtml(agent.name)} / ${agent.match}% match / ${agent.sources.length} source${agent.sources.length === 1 ? "" : "s"}"
+      style="--x:${x}%;--y:${y}%;--size:${size}px;--node-color:${agent.accent};--delay:${index * 35}ms">${initials(agent.name)}</button>`;
+  }).join("");
+
+  const benchmarkSources = SOURCE_CATALOG.filter((source) => ["aa-agentic", "aa-coding"].includes(source.id));
+  els.benchmarkCards.innerHTML = benchmarkSources.map((source) => `
+    <article class="benchmark-card" style="--source-color:${source.color}">
+      <span>${escapeHtml(source.type)}</span>
+      <h3>${escapeHtml(source.name)}</h3>
+      <strong>${escapeHtml(source.metric)}</strong>
+      <p>${escapeHtml(source.detail)}</p>
+      <a href="${source.href}" target="_blank" rel="noreferrer" aria-label="Open ${escapeHtml(source.name)}"></a>
+    </article>`).join("");
+}
+
+function renderSourceLedger() {
+  els.sourceLedger.innerHTML = SOURCE_CATALOG.map((source) => `
+    <article class="ledger-row reveal" style="--source-color:${source.color}">
+      <span class="ledger-badge" aria-hidden="true">${escapeHtml(source.short)}</span>
+      <div><h3>${escapeHtml(source.name)}</h3><small>${escapeHtml(source.type)}</small></div>
+      <div><span class="ledger-type">Coverage</span><p class="ledger-metric">${escapeHtml(source.metric)}</p></div>
+      <p>${escapeHtml(source.detail)}</p>
+      <a href="${source.href}" target="_blank" rel="noreferrer">Open source</a>
+    </article>`).join("");
+}
+
+function priorityFor(agent) {
+  const score = stewardScore(agent);
+  if (score >= 55) return ["High", "high"];
+  if (score >= 35) return ["Review", "medium"];
+  return ["Current", "low"];
+}
+
+function renderDataset() {
+  const rows = [...AGENT_DATA].sort((a, b) => {
+    if (state.stewardSorted) return stewardScore(b) - stewardScore(a) || a.name.localeCompare(b.name);
+    return a.name.localeCompare(b.name);
+  }).slice(0, 14);
+
+  els.datasetRows.innerHTML = rows.map((agent) => {
+    const [label, className] = priorityFor(agent);
+    const sourceNames = agent.sources.map((sourceId) => sourceById.get(sourceId).short).join(" + ");
+    return `<tr>
+      <td><strong>${escapeHtml(agent.name)}</strong><small>${escapeHtml(agent.company)}</small></td>
+      <td>${agent.sources.length} / ${escapeHtml(sourceNames)}</td>
+      <td>${labelize(agent.autonomy)}</td>
+      <td><span class="priority-pill ${className}">${label}</span></td>
+    </tr>`;
+  }).join("");
+
+  els.queueStatus.textContent = state.stewardSorted ? "Steward priority" : "Manual order";
+}
+
+function renderStewardState() {
+  els.stewardToggle.checked = state.stewardOnline;
+  els.stewardModeLabel.textContent = state.stewardOnline ? "On" : "Off";
+  els.stewardTitle.textContent = state.stewardOnline ? "Steward online" : "Steward offline";
+  els.stewardDot.classList.toggle("online", state.stewardOnline);
+  els.stewardNavDot.classList.toggle("online", state.stewardOnline);
+  els.runSteward.disabled = !state.stewardOnline;
+  els.applyStewardSort.disabled = !state.stewardOnline;
+
+  if (!state.stewardOnline) {
+    els.stewardOutput.textContent = "Enable Data Steward to prepare a source-quality review queue.";
+    els.lastRunLabel.textContent = "No run this session";
+  }
+}
+
+function stewardReason(agent) {
+  const reasons = [];
+  if (agent.sources.length === 1) reasons.push("add a second source");
+  if (agent.sources.every((source) => source === "agents-list")) reasons.push("verify directory listing");
+  if (agent.autonomy === "autonomous") reasons.push("review control claims");
+  if (agent.category === "framework") reasons.push("separate framework from product");
+  return reasons.join(", ") || "record is current";
+}
+
+function runStewardPass() {
+  const originalText = els.runSteward.textContent;
+  els.runSteward.disabled = true;
+  els.runSteward.textContent = "Reviewing...";
+
+  window.setTimeout(() => {
+    const thin = AGENT_DATA.filter((agent) => agent.sources.length === 1);
+    const multi = AGENT_DATA.filter((agent) => agent.sources.length > 1);
+    const autonomous = AGENT_DATA.filter((agent) => agent.autonomy === "autonomous");
+    const directoryOnly = AGENT_DATA.filter((agent) => agent.sources.every((source) => source === "agents-list"));
+    const priority = [...AGENT_DATA].sort((a, b) => stewardScore(b) - stewardScore(a)).slice(0, 5);
+
+    els.stewardOutput.textContent = [
+      "SOURCE REVIEW COMPLETE",
+      "",
+      `${thin.length} records currently rely on one research surface.`,
+      `${multi.length} records have multi-source coverage.`,
+      `${autonomous.length} records need explicit control-model review.`,
+      `${directoryOnly.length} directory-only records need primary verification.`,
+      "",
+      "NEXT RESEARCH PASS",
+      ...priority.map((agent, index) => `${index + 1}. ${agent.name}: ${stewardReason(agent)}`)
+    ].join("\n");
+    els.lastRunLabel.textContent = "Ran just now";
+    els.runSteward.textContent = originalText;
+    els.runSteward.disabled = false;
+    showToast("Steward review complete");
+  }, 620);
+}
+
+function fitRationale(agent) {
+  const reasons = [];
+  if (state.filters.useCase !== "all") reasons.push(`${labelize(state.filters.useCase)} workflow match`);
+  if (state.filters.category !== "all") reasons.push(`${labelize(agent.category)} category`);
+  if (state.filters.autonomy !== "all") reasons.push(`${labelize(agent.autonomy)} control model`);
+  if (state.filters.deployment !== "all") reasons.push(`${labelize(agent.deployment)} deployment`);
+  reasons.push(`${agent.sources.length} linked research source${agent.sources.length === 1 ? "" : "s"}`);
+  return reasons.join(" / ");
+}
+
+function openAgentProfile(agentId) {
+  const agent = AGENT_DATA.find((item) => item.id === agentId);
+  if (!agent) return;
+  const match = scoreAgent(agent);
+  els.agentDialogContent.innerHTML = `
+    <div class="profile-header" style="--agent-color:${agent.accent}">
+      <span class="agent-avatar" aria-hidden="true">${initials(agent.name)}</span>
+      <div><h2>${escapeHtml(agent.name)}</h2><p>${escapeHtml(agent.company)} / ${labelize(agent.category)}</p></div>
+      <div class="profile-match"><strong>${match}</strong><span>% scenario match</span></div>
+    </div>
+    <p class="profile-summary">${escapeHtml(agent.note)}</p>
+    <div class="profile-grid">
+      <div><span>Control model</span><strong>${labelize(agent.autonomy)}</strong></div>
+      <div><span>Deployment</span><strong>${labelize(agent.deployment)}</strong></div>
+      <div><span>Research depth</span><strong>${agent.sources.length} linked source${agent.sources.length === 1 ? "" : "s"}</strong></div>
+      <div><span>Use cases</span><strong>${agent.useCases.map(labelize).join(", ")}</strong></div>
+      <div><span>Interfaces</span><strong>${agent.integrations.map(labelize).join(", ")}</strong></div>
+      <div><span>Match rationale</span><strong>${escapeHtml(fitRationale(agent))}</strong></div>
+    </div>
+    <div class="profile-sources">
+      <h3>Linked evidence</h3>
+      ${agent.sources.map((sourceId) => {
+        const source = sourceById.get(sourceId);
+        return `<div class="profile-source"><span>${escapeHtml(source.name)} / checked Jul 16, 2026</span><a href="${source.href}" target="_blank" rel="noreferrer">Open</a></div>`;
+      }).join("")}
+    </div>
+    <div class="console-actions" style="margin-top:22px">
+      <button class="primary-action pressable" type="button" data-action="dialog-compare" data-agent-id="${agent.id}">${state.selected.has(agent.id) ? "Remove from compare" : "Add to compare"}</button>
+    </div>`;
+  els.agentDialog.showModal();
+}
+
+function renderCompareTray() {
+  const selectedAgents = AGENT_DATA.filter((agent) => state.selected.has(agent.id));
+  els.compareTray.classList.toggle("open", selectedAgents.length > 0);
+  els.compareTray.setAttribute("aria-hidden", selectedAgents.length ? "false" : "true");
+  els.compareCount.textContent = `${selectedAgents.length} of 4 selected`;
+  els.compareList.innerHTML = selectedAgents.map((agent) => `
+    <button class="compare-item" type="button" data-agent-id="${agent.id}">
+      <span><strong>${escapeHtml(agent.name)}</strong><small>${labelize(agent.autonomy)} / ${agent.sources.length} source${agent.sources.length === 1 ? "" : "s"}</small></span>
+      <span class="compare-score">${scoreAgent(agent)}</span>
+    </button>`).join("");
+}
+
+function toggleCompare(agentId) {
+  if (state.selected.has(agentId)) {
+    state.selected.delete(agentId);
+  } else if (state.selected.size >= 4) {
+    showToast("Compare up to four agents at a time");
+    return;
+  } else {
+    state.selected.add(agentId);
+  }
+  renderAgents();
+  renderCompareTray();
+}
+
+function showToast(message) {
+  window.clearTimeout(toastTimer);
+  els.toast.textContent = message;
+  els.toast.classList.add("show");
+  toastTimer = window.setTimeout(() => els.toast.classList.remove("show"), 2200);
+}
+
+function syncFilters(options = {}) {
+  state.filters.search = els.agentSearch.value;
   state.filters.useCase = els.useCase.value;
   state.filters.autonomy = els.autonomy.value;
-  state.filters.risk = Number(els.risk.value);
-  state.filters.integrations = els.integrations.filter((box) => box.checked).map((box) => box.value);
+  state.filters.deployment = els.deployment.value;
   state.sort = els.sort.value;
-  state.stewardSorted = false;
+  state.visibleCount = 12;
+  if (!options.keepStewardSort) state.stewardSorted = false;
   renderAgents();
   renderPulse();
-  renderDataset();
-  const top = getFilteredAgents()[0];
-  els.heroSignal.textContent = top ? top.computedFit : "--";
+  renderCompareTray();
 }
 
-function bindEvents() {
-  [els.useCase, els.autonomy, els.risk, els.sort, ...els.integrations].forEach((control) => {
-    control.addEventListener("input", syncFilters);
-    control.addEventListener("change", syncFilters);
-  });
+function resetFilters() {
+  els.globalSearch.value = "";
+  els.agentSearch.value = "";
+  els.useCase.value = "all";
+  els.autonomy.value = "all";
+  els.deployment.value = "all";
+  els.sort.value = "fit";
+  state.filters.category = "all";
+  els.categoryTabs.forEach((tab) => tab.classList.toggle("active", tab.dataset.category === "all"));
+  syncFilters();
+}
 
-  els.reset.addEventListener("click", () => {
-    els.useCase.value = "all";
-    els.autonomy.value = "all";
-    els.risk.value = 3;
-    els.sort.value = "fit";
-    els.integrations.forEach((box) => { box.checked = false; });
-    syncFilters();
-  });
-
-  els.grid.addEventListener("click", (event) => {
-    const button = event.target.closest(".compare-button");
-    if (!button) return;
-    const id = button.dataset.agentId;
-    if (state.selected.has(id)) state.selected.delete(id);
-    else state.selected.add(id);
-    renderCompareDrawer();
-  });
-
-  document.querySelectorAll("[data-focus-agent]").forEach((button) => {
-    button.addEventListener("click", () => {
-      state.selected.add(button.dataset.focusAgent);
-      renderCompareDrawer();
+function attachCardMotion() {
+  if (window.matchMedia("(pointer: coarse), (prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll(".agent-card").forEach((card) => {
+    card.addEventListener("pointermove", (event) => {
+      const rect = card.getBoundingClientRect();
+      const x = event.clientX - rect.left;
+      const y = event.clientY - rect.top;
+      const px = x / rect.width;
+      const py = y / rect.height;
+      card.style.setProperty("--mx", `${px * 100}%`);
+      card.style.setProperty("--my", `${py * 100}%`);
+      card.style.setProperty("--ry", `${(px - 0.5) * 4}deg`);
+      card.style.setProperty("--rx", `${-(py - 0.5) * 4}deg`);
     });
-  });
-
-  els.closeDrawer.addEventListener("click", () => {
-    state.selected.clear();
-    renderCompareDrawer();
-  });
-
-  els.briefButton.addEventListener("click", openBrief);
-
-  els.shuffleSignals.addEventListener("click", () => {
-    state.signalOffset = (state.signalOffset + 1) % signals.length;
-    renderSignals();
-  });
-
-  els.stewardToggle.addEventListener("change", () => {
-    state.stewardOnline = els.stewardToggle.checked;
-    localStorage.setItem("agentfinder-steward", String(state.stewardOnline));
-    renderStewardState();
-  });
-
-  els.runSteward.addEventListener("click", runStewardPass);
-
-  els.applyStewardSort.addEventListener("click", () => {
-    state.stewardSorted = true;
-    state.sort = "steward";
-    els.sort.value = "steward";
-    renderDataset();
-    renderAgents();
-    els.queueStatus.textContent = "Steward priority order";
-  });
-
-  els.themeButton.addEventListener("click", () => {
-    document.body.classList.toggle("dimmed");
-    els.themeButton.textContent = document.body.classList.contains("dimmed") ? "Full glow" : "Dim glow";
+    card.addEventListener("pointerleave", () => {
+      card.style.removeProperty("--rx");
+      card.style.removeProperty("--ry");
+    });
   });
 }
 
 function observeReveals() {
   const observer = new IntersectionObserver((entries) => {
     entries.forEach((entry) => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add("is-visible");
-        observer.unobserve(entry.target);
-      }
+      if (!entry.isIntersecting) return;
+      entry.target.classList.add("is-visible");
+      observer.unobserve(entry.target);
     });
-  }, { threshold: 0.15 });
-
-  document.querySelectorAll(".reveal").forEach((node) => observer.observe(node));
+  }, { threshold: 0.12 });
+  document.querySelectorAll(".reveal").forEach((element) => observer.observe(element));
 }
 
-function updateActiveNav() {
-  const sections = ["compare", "pulse", "signals", "steward"].map((id) => document.getElementById(id));
-  const links = Array.from(document.querySelectorAll(".nav-link"));
+function observeSections() {
+  const links = Array.from(document.querySelectorAll(".rail-link"));
+  const sections = links.map((link) => document.getElementById(link.dataset.section)).filter(Boolean);
   const observer = new IntersectionObserver((entries) => {
-    entries.forEach((entry) => {
-      if (!entry.isIntersecting) return;
-      links.forEach((link) => {
-        link.classList.toggle("active", link.getAttribute("href") === `#${entry.target.id}`);
-      });
-    });
-  }, { rootMargin: "-35% 0px -55% 0px" });
+    const visible = entries
+      .filter((entry) => entry.isIntersecting)
+      .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+    if (!visible) return;
+    links.forEach((link) => link.classList.toggle("active", link.dataset.section === visible.target.id));
+  }, { rootMargin: "-30% 0px -58% 0px", threshold: [0, 0.1, 0.4] });
   sections.forEach((section) => observer.observe(section));
+}
+
+function updateScrollProgress() {
+  const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+  const progress = scrollable > 0 ? window.scrollY / scrollable : 0;
+  els.railProgress.style.transform = `scaleX(${bounded(progress, 0, 1)})`;
+}
+
+function bindEvents() {
+  [els.agentSearch, els.useCase, els.autonomy, els.deployment, els.sort].forEach((control) => {
+    control.addEventListener("input", () => syncFilters());
+    control.addEventListener("change", () => syncFilters());
+  });
+
+  els.globalSearch.addEventListener("input", () => {
+    els.agentSearch.value = els.globalSearch.value;
+    syncFilters();
+  });
+
+  els.globalSearch.addEventListener("keydown", (event) => {
+    if (event.key === "Enter") document.querySelector("#compare").scrollIntoView({ behavior: "smooth" });
+  });
+
+  els.categoryTabs.forEach((tab) => {
+    tab.addEventListener("click", () => {
+      state.filters.category = tab.dataset.category;
+      els.categoryTabs.forEach((item) => item.classList.toggle("active", item === tab));
+      state.visibleCount = 12;
+      renderAgents();
+      renderPulse();
+    });
+  });
+
+  els.resetFilters.addEventListener("click", resetFilters);
+  els.loadMore.addEventListener("click", () => {
+    state.visibleCount += 6;
+    renderAgents();
+  });
+
+  els.agentGrid.addEventListener("click", (event) => {
+    const action = event.target.closest("[data-action]");
+    if (!action) return;
+    if (action.dataset.action === "reset") resetFilters();
+    if (action.dataset.action === "profile") openAgentProfile(action.dataset.agentId);
+    if (action.dataset.action === "compare") toggleCompare(action.dataset.agentId);
+  });
+
+  els.pulseNodes.addEventListener("click", (event) => {
+    const node = event.target.closest("[data-agent-id]");
+    if (node) openAgentProfile(node.dataset.agentId);
+  });
+
+  els.compareList.addEventListener("click", (event) => {
+    const item = event.target.closest("[data-agent-id]");
+    if (item) openAgentProfile(item.dataset.agentId);
+  });
+
+  els.closeTray.addEventListener("click", () => {
+    state.selected.clear();
+    renderAgents();
+    renderCompareTray();
+  });
+
+  els.closeAgentDialog.addEventListener("click", () => els.agentDialog.close());
+  els.agentDialog.addEventListener("click", (event) => {
+    if (event.target === els.agentDialog) els.agentDialog.close();
+    const button = event.target.closest("[data-action='dialog-compare']");
+    if (!button) return;
+    toggleCompare(button.dataset.agentId);
+    button.textContent = state.selected.has(button.dataset.agentId) ? "Remove from compare" : "Add to compare";
+  });
+
+  els.stewardToggle.addEventListener("change", () => {
+    state.stewardOnline = els.stewardToggle.checked;
+    localStorage.setItem("agentfinder-steward", String(state.stewardOnline));
+    renderStewardState();
+    showToast(state.stewardOnline ? "Data Steward enabled" : "Data Steward disabled");
+  });
+
+  els.runSteward.addEventListener("click", runStewardPass);
+  els.applyStewardSort.addEventListener("click", () => {
+    state.stewardSorted = true;
+    state.sort = "steward";
+    els.sort.value = "steward";
+    renderDataset();
+    renderAgents();
+    renderPulse();
+    showToast("Steward priority applied");
+  });
+
+  els.themeButton.addEventListener("click", () => {
+    document.body.classList.toggle("calm-mode");
+    els.themeButton.textContent = document.body.classList.contains("calm-mode") ? "Vivid color" : "Calm color";
+  });
+
+  els.mobileMenuButton.addEventListener("click", () => {
+    const isOpen = els.sideRail.classList.toggle("open");
+    els.mobileMenuButton.setAttribute("aria-expanded", String(isOpen));
+    els.mobileMenuButton.textContent = isOpen ? "Close" : "Menu";
+  });
+
+  document.querySelectorAll(".rail-link").forEach((link) => {
+    link.addEventListener("click", () => {
+      els.sideRail.classList.remove("open");
+      els.mobileMenuButton.setAttribute("aria-expanded", "false");
+      els.mobileMenuButton.textContent = "Menu";
+    });
+  });
+
+  document.addEventListener("keydown", (event) => {
+    const target = event.target;
+    const isTyping = target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement;
+    if (event.key === "/" && !isTyping) {
+      event.preventDefault();
+      els.globalSearch.focus();
+    }
+    if (event.key === "Escape") {
+      els.sideRail.classList.remove("open");
+      els.mobileMenuButton.setAttribute("aria-expanded", "false");
+      els.mobileMenuButton.textContent = "Menu";
+    }
+  });
+
+  if (!window.matchMedia("(pointer: coarse), (prefers-reduced-motion: reduce)").matches) {
+    document.addEventListener("pointermove", (event) => {
+      document.documentElement.style.setProperty("--cursor-x", `${event.clientX}px`);
+      document.documentElement.style.setProperty("--cursor-y", `${event.clientY}px`);
+    }, { passive: true });
+
+    els.heroPanel.addEventListener("pointermove", (event) => {
+      const rect = els.heroPanel.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width - 0.5;
+      const y = (event.clientY - rect.top) / rect.height - 0.5;
+      els.heroPanel.style.setProperty("--hero-x", `${x * -7}px`);
+      els.heroPanel.style.setProperty("--hero-y", `${y * -5}px`);
+    });
+
+    els.heroPanel.addEventListener("pointerleave", () => {
+      els.heroPanel.style.setProperty("--hero-x", "0px");
+      els.heroPanel.style.setProperty("--hero-y", "0px");
+    });
+  }
+
+  window.addEventListener("scroll", updateScrollProgress, { passive: true });
 }
 
 function init() {
@@ -736,11 +625,13 @@ function init() {
   renderMetrics();
   renderAgents();
   renderPulse();
-  renderSignals();
+  renderSourceLedger();
   renderDataset();
   renderStewardState();
+  renderCompareTray();
   observeReveals();
-  updateActiveNav();
+  observeSections();
+  updateScrollProgress();
 }
 
 init();
