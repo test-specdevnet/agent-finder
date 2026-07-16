@@ -7,22 +7,32 @@
     <meta name="description" content="Compare AI agents by task fit, control model, deployment, and source coverage.">
     <title>AgentFinder - AI Agent Intelligence</title>
     <link rel="preload" href="assets/agent-ops-hero.png" as="image">
-    <link rel="stylesheet" href="styles.css?v=20260716-2">
+    <script>
+      (() => {
+        const savedTheme = localStorage.getItem("agentfinder-theme");
+        const systemTheme = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+        document.documentElement.dataset.theme = savedTheme || systemTheme;
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css?v=20260716-3">
   </head>
   <body>
     <div class="cursor-light" id="cursorLight" aria-hidden="true"></div>
 
     <header class="mobile-header">
       <a class="brand-lockup" href="#dashboard" aria-label="AgentFinder dashboard">
-        <span class="brand-mark" aria-hidden="true">A/</span>
+        <span class="brand-mark" aria-hidden="true"><span class="robot-antenna"></span><span class="robot-head"><i></i><i></i><b></b></span></span>
         <span><strong>AgentFinder</strong><small>Agent intelligence</small></span>
       </a>
-      <button class="icon-command" id="mobileMenuButton" type="button" aria-label="Open navigation" aria-expanded="false">Menu</button>
+      <div class="mobile-actions">
+        <button class="icon-command theme-toggle compact-theme" type="button" data-theme-toggle aria-label="Switch to light mode" aria-pressed="false"><span class="theme-indicator" aria-hidden="true"></span><span class="theme-toggle-text">Light</span></button>
+        <button class="icon-command" id="mobileMenuButton" type="button" aria-label="Open navigation" aria-expanded="false">Menu</button>
+      </div>
     </header>
 
     <aside class="side-rail" id="sideRail" aria-label="Primary navigation">
       <a class="brand-lockup rail-brand" href="#dashboard" aria-label="AgentFinder dashboard">
-        <span class="brand-mark" aria-hidden="true">A/</span>
+        <span class="brand-mark" aria-hidden="true"><span class="robot-antenna"></span><span class="robot-head"><i></i><i></i><b></b></span></span>
         <span><strong>AgentFinder</strong><small>Agent intelligence</small></span>
       </a>
 
@@ -61,7 +71,7 @@
             <input id="globalSearch" type="search" placeholder="Agents, companies, capabilities" autocomplete="off">
             <kbd>/</kbd>
           </label>
-          <button class="quiet-command pressable" id="themeButton" type="button">Calm color</button>
+          <button class="quiet-command pressable theme-toggle" type="button" data-theme-toggle aria-label="Switch to light mode" aria-pressed="false"><span class="theme-indicator" aria-hidden="true"></span><span class="theme-toggle-text">Light mode</span></button>
         </div>
 
         <article class="hero-panel" id="heroPanel">
@@ -242,7 +252,7 @@
       </section>
 
       <footer>
-        <a class="brand-lockup" href="#dashboard"><span class="brand-mark">A/</span><span><strong>AgentFinder</strong><small>Agent intelligence</small></span></a>
+        <a class="brand-lockup" href="#dashboard"><span class="brand-mark" aria-hidden="true"><span class="robot-antenna"></span><span class="robot-head"><i></i><i></i><b></b></span></span><span><strong>AgentFinder</strong><small>Agent intelligence</small></span></a>
         <p>Independent product research. Source facts checked Jul 16, 2026.</p>
       </footer>
     </main>
@@ -264,7 +274,7 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <script src="data.js?v=20260716-2"></script>
-    <script src="app.js?v=20260716-2"></script>
+    <script src="data.js?v=20260716-3"></script>
+    <script src="app.js?v=20260716-3"></script>
   </body>
 </html>

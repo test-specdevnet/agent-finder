@@ -12,7 +12,8 @@ const state = {
   visibleCount: 12,
   selected: new Set(),
   stewardOnline: localStorage.getItem("agentfinder-steward") === "true",
-  stewardSorted: false
+  stewardSorted: false,
+  theme: document.documentElement.dataset.theme === "light" ? "light" : "dark"
 };
 
 const els = {
@@ -51,7 +52,8 @@ const els = {
   agentDialog: document.querySelector("#agentDialog"),
   agentDialogContent: document.querySelector("#agentDialogContent"),
   closeAgentDialog: document.querySelector("#closeAgentDialog"),
-  themeButton: document.querySelector("#themeButton"),
+  themeButtons: Array.from(document.querySelectorAll("[data-theme-toggle]")),
+  themeColor: document.querySelector('meta[name="theme-color"]'),
   mobileMenuButton: document.querySelector("#mobileMenuButton"),
   sideRail: document.querySelector("#sideRail"),
   railProgress: document.querySelector("#railProgress"),
@@ -406,6 +408,24 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => els.toast.classList.remove("show"), 2200);
 }
 
+function applyTheme(theme, announce = false) {
+  state.theme = theme === "light" ? "light" : "dark";
+  document.documentElement.dataset.theme = state.theme;
+  localStorage.setItem("agentfinder-theme", state.theme);
+  els.themeColor.setAttribute("content", state.theme === "light" ? "#f4f7fc" : "#070810");
+
+  els.themeButtons.forEach((button) => {
+    const lightIsActive = state.theme === "light";
+    const nextTheme = lightIsActive ? "dark" : "light";
+    const compact = button.classList.contains("compact-theme");
+    button.setAttribute("aria-pressed", String(lightIsActive));
+    button.setAttribute("aria-label", `Switch to ${nextTheme} mode`);
+    button.querySelector(".theme-toggle-text").textContent = compact ? labelize(nextTheme) : `${labelize(nextTheme)} mode`;
+  });
+
+  if (announce) showToast(`${labelize(state.theme)} mode enabled`);
+}
+
 function syncFilters(options = {}) {
   state.filters.search = els.agentSearch.value;
   state.filters.useCase = els.useCase.value;
@@ -564,9 +584,8 @@ function bindEvents() {
     showToast("Steward priority applied");
   });
 
-  els.themeButton.addEventListener("click", () => {
-    document.body.classList.toggle("calm-mode");
-    els.themeButton.textContent = document.body.classList.contains("calm-mode") ? "Vivid color" : "Calm color";
+  els.themeButtons.forEach((button) => {
+    button.addEventListener("click", () => applyTheme(state.theme === "dark" ? "light" : "dark", true));
   });
 
   els.mobileMenuButton.addEventListener("click", () => {
@@ -621,6 +640,7 @@ function bindEvents() {
 }
 
 function init() {
+  applyTheme(state.theme);
   bindEvents();
   renderMetrics();
   renderAgents();

@@ -1,27 +1,59 @@
 :root {
   color-scheme: dark;
   --bg: #070810;
-  --bg-raised: #0d101a;
-  --panel: rgba(15, 18, 30, 0.72);
-  --panel-strong: rgba(12, 15, 25, 0.92);
-  --text: #f6f7fb;
-  --muted: #9ca3b7;
-  --dim: #676f83;
-  --line: rgba(255, 255, 255, 0.1);
-  --line-strong: rgba(255, 255, 255, 0.18);
-  --pink: #ff5b9d;
-  --cyan: #3ce6d0;
-  --amber: #ffcf4c;
-  --violet: #8b83ff;
-  --orange: #ff7a45;
-  --danger: #ff6677;
+  --bg-raised: #0d0f1a;
+  --panel: rgba(17, 20, 34, 0.76);
+  --panel-strong: rgba(11, 14, 25, 0.94);
+  --text: #fbfbff;
+  --muted: #b0b7c9;
+  --dim: #70798e;
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.22);
+  --pink: #ff2f88;
+  --red: #ff4655;
+  --cyan: #3af8e5;
+  --amber: #ffd85c;
+  --violet: #a096ff;
+  --orange: #ff7b45;
+  --danger: #ff536d;
+  --accent-gradient: linear-gradient(135deg, var(--pink), var(--red));
+  --grid-line: rgba(255, 255, 255, 0.03);
+  --rail-bg: rgba(6, 7, 14, 0.92);
+  --mobile-bg: rgba(7, 8, 16, 0.92);
+  --cursor-blend: screen;
   --radius: 8px;
   --rail-width: 232px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --spring: cubic-bezier(0.16, 1, 0.3, 1);
-  --shadow: 0 28px 80px rgba(0, 0, 0, 0.4);
-  --hero-filter: saturate(1) contrast(1.04);
+  --shadow: 0 28px 80px rgba(0, 0, 0, 0.42);
+  --hero-filter: saturate(1.16) contrast(1.06);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f4f7fc;
+  --bg-raised: #ffffff;
+  --panel: rgba(255, 255, 255, 0.78);
+  --panel-strong: rgba(255, 255, 255, 0.96);
+  --text: #141722;
+  --muted: #505a6f;
+  --dim: #788298;
+  --line: rgba(24, 31, 48, 0.12);
+  --line-strong: rgba(24, 31, 48, 0.22);
+  --pink: #eb126b;
+  --red: #ef3f49;
+  --cyan: #008f86;
+  --amber: #b87500;
+  --violet: #6758df;
+  --orange: #d95127;
+  --danger: #d8334f;
+  --grid-line: rgba(32, 43, 66, 0.055);
+  --rail-bg: rgba(250, 252, 255, 0.93);
+  --mobile-bg: rgba(250, 252, 255, 0.94);
+  --cursor-blend: multiply;
+  --shadow: 0 24px 70px rgba(34, 47, 76, 0.14);
+  --hero-filter: saturate(1.08) brightness(1.1) contrast(1.02);
 }
 
 * {
@@ -41,6 +73,7 @@ body {
   background: var(--bg);
   line-height: 1.5;
   overflow-x: hidden;
+  transition: color 300ms ease, background-color 300ms ease;
 }
 
 body::before {
@@ -50,19 +83,10 @@ body::before {
   z-index: -3;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 72px 72px;
   mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.78), transparent 78%);
-}
-
-body.calm-mode {
-  --pink: #df87aa;
-  --cyan: #81c8bf;
-  --amber: #dac58a;
-  --violet: #a29dc9;
-  --orange: #d49a7d;
-  --hero-filter: saturate(0.55) contrast(1.04);
 }
 
 button,
@@ -115,11 +139,11 @@ h3 {
   height: 420px;
   border-radius: 50%;
   pointer-events: none;
-  opacity: 0.2;
+  opacity: 0.25;
   transform: translate3d(calc(var(--cursor-x, -500px) - 210px), calc(var(--cursor-y, -500px) - 210px), 0);
-  background: radial-gradient(circle, rgba(60, 230, 208, 0.18), rgba(255, 91, 157, 0.06) 38%, transparent 68%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--cyan) 23%, transparent), color-mix(in srgb, var(--pink) 10%, transparent) 38%, transparent 68%);
   transition: opacity 240ms ease;
-  mix-blend-mode: screen;
+  mix-blend-mode: var(--cursor-blend);
 }
 
 .mobile-header {
@@ -133,7 +157,7 @@ h3 {
   width: var(--rail-width);
   padding: 22px 18px 18px;
   border-right: 1px solid var(--line);
-  background: rgba(6, 7, 14, 0.9);
+  background: var(--rail-bg);
   backdrop-filter: blur(26px) saturate(130%);
 }
 
@@ -162,19 +186,114 @@ h3 {
 }
 
 .brand-mark {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
-  border: 1px solid rgba(255, 91, 157, 0.42);
-  border-radius: 7px;
-  color: var(--text);
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border: 1px solid color-mix(in srgb, var(--pink) 44%, var(--line));
+  border-radius: 8px;
   background:
-    linear-gradient(135deg, rgba(255, 91, 157, 0.32), rgba(60, 230, 208, 0.2)),
-    #10131e;
-  box-shadow: 0 0 30px rgba(255, 91, 157, 0.14);
-  font-size: 0.82rem;
-  font-weight: 900;
+    linear-gradient(145deg, color-mix(in srgb, var(--pink) 18%, transparent), color-mix(in srgb, var(--red) 8%, transparent)),
+    var(--panel-strong);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--pink) 18%, transparent);
+  transition: border-color 220ms ease, box-shadow 220ms ease, transform 260ms var(--spring);
+}
+
+.robot-head {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, 4px);
+  place-content: center;
+  gap: 6px;
+  width: 25px;
+  height: 19px;
+  margin-top: 5px;
+  border: 2px solid;
+  border-color: var(--pink) var(--red) var(--red) var(--pink);
+  border-radius: 6px;
+}
+
+.robot-head::before,
+.robot-head::after {
+  content: "";
+  position: absolute;
+  top: 5px;
+  width: 3px;
+  height: 7px;
+  border-radius: 2px;
+}
+
+.robot-head::before {
+  left: -6px;
+  background: var(--pink);
+}
+
+.robot-head::after {
+  right: -6px;
+  background: var(--red);
+}
+
+.robot-head i {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ffffff, var(--cyan));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--cyan) 72%, transparent);
+  transition: transform 180ms var(--spring), box-shadow 180ms ease;
+}
+
+.robot-head b {
+  position: absolute;
+  left: 50%;
+  bottom: 3px;
+  width: 8px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--pink), var(--red));
+  transform: translateX(-50%);
+}
+
+.robot-antenna {
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  width: 2px;
+  height: 8px;
+  border-radius: 2px;
+  background: linear-gradient(var(--pink), var(--red));
+  transform: translateX(-50%);
+  transform-origin: bottom;
+  transition: transform 280ms var(--spring);
+}
+
+.robot-antenna::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--red);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--red) 62%, transparent);
+  transform: translateX(-50%);
+}
+
+.brand-lockup:hover .brand-mark {
+  border-color: color-mix(in srgb, var(--red) 66%, var(--line));
+  box-shadow: 0 0 42px color-mix(in srgb, var(--pink) 28%, transparent);
+  transform: translateY(-1px);
+}
+
+.brand-lockup:hover .robot-antenna {
+  transform: translateX(-50%) rotate(12deg);
+}
+
+.brand-lockup:hover .robot-head i {
+  box-shadow: 0 0 12px color-mix(in srgb, var(--cyan) 88%, transparent);
+  transform: scaleY(0.65);
 }
 
 .rail-brand {
@@ -344,7 +463,7 @@ h3 {
   display: block;
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, var(--pink), var(--cyan));
+  background: linear-gradient(90deg, var(--pink), var(--red) 48%, var(--cyan));
   transform: scaleX(0);
   transform-origin: left;
 }
@@ -432,6 +551,34 @@ kbd {
   color: var(--muted);
   border-color: var(--line);
   background: rgba(255, 255, 255, 0.03);
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.theme-indicator {
+  width: 15px;
+  height: 15px;
+  border: 2px solid var(--amber);
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 13px color-mix(in srgb, var(--amber) 55%, transparent);
+  transition: border-color 260ms ease, background 260ms ease, box-shadow 260ms ease, transform 320ms var(--spring);
+}
+
+.theme-toggle:hover .theme-indicator {
+  transform: rotate(18deg) scale(1.08);
+}
+
+.mobile-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .quiet-command:hover {
@@ -527,7 +674,7 @@ kbd {
 }
 
 .hero-panel h1 em {
-  color: #c6bfff;
+  color: var(--violet);
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400;
 }
@@ -558,13 +705,13 @@ kbd {
 
 .primary-action {
   color: #140811;
-  background: var(--pink);
-  box-shadow: 0 14px 38px rgba(255, 91, 157, 0.2);
+  background: var(--accent-gradient);
+  box-shadow: 0 14px 40px color-mix(in srgb, var(--pink) 27%, transparent);
 }
 
 .primary-action:hover {
-  background: #ff75ae;
-  box-shadow: 0 18px 44px rgba(255, 91, 157, 0.28);
+  filter: brightness(1.1) saturate(1.08);
+  box-shadow: 0 18px 48px color-mix(in srgb, var(--red) 34%, transparent);
 }
 
 .secondary-action {
@@ -1807,7 +1954,7 @@ dialog[open] {
     min-height: 62px;
     padding: 10px 16px;
     border-bottom: 1px solid var(--line);
-    background: rgba(7, 8, 16, 0.9);
+    background: var(--mobile-bg);
     backdrop-filter: blur(24px);
   }
 
@@ -1820,6 +1967,10 @@ dialog[open] {
     background: rgba(255, 255, 255, 0.04);
     font-size: 0.72rem;
     font-weight: 850;
+  }
+
+  .compact-theme {
+    min-width: 76px;
   }
 
   .side-rail {
@@ -2152,5 +2303,122 @@ dialog[open] {
 
   .cursor-light {
     display: none;
+  }
+}
+
+html[data-theme="light"] .theme-indicator {
+  border-color: var(--violet);
+  background: transparent;
+  box-shadow: inset 4px -2px 0 var(--violet);
+}
+
+html[data-theme="light"] .hero-panel {
+  background: #dce4ef;
+}
+
+html[data-theme="light"] .hero-panel::after {
+  background:
+    linear-gradient(90deg, rgba(250, 252, 255, 0.99) 0%, rgba(250, 252, 255, 0.93) 39%, rgba(250, 252, 255, 0.34) 72%, rgba(250, 252, 255, 0.08) 100%),
+    linear-gradient(180deg, rgba(245, 248, 253, 0.04), rgba(238, 243, 250, 0.32));
+}
+
+html[data-theme="light"] .hero-copy {
+  color: #475166;
+}
+
+html[data-theme="light"] .hero-meta {
+  border-color: rgba(24, 31, 48, 0.14);
+}
+
+html[data-theme="light"] .secondary-action {
+  color: var(--text);
+  border-color: var(--line-strong);
+  background: rgba(255, 255, 255, 0.76);
+}
+
+html[data-theme="light"] .secondary-action:hover {
+  border-color: color-mix(in srgb, var(--cyan) 52%, var(--line));
+  background: color-mix(in srgb, var(--cyan) 9%, white);
+}
+
+html[data-theme="light"] .rail-link:hover,
+html[data-theme="light"] .rail-link.active,
+html[data-theme="light"] .quiet-command:hover,
+html[data-theme="light"] .category-tab:hover,
+html[data-theme="light"] .category-tab.active,
+html[data-theme="light"] .card-action:hover,
+html[data-theme="light"] .close-button:hover,
+html[data-theme="light"] .icon-command {
+  background: rgba(27, 36, 56, 0.06);
+}
+
+html[data-theme="light"] .quiet-command,
+html[data-theme="light"] .card-action,
+html[data-theme="light"] .load-more,
+html[data-theme="light"] .close-button {
+  background: rgba(27, 36, 56, 0.035);
+}
+
+html[data-theme="light"] .agent-card {
+  background:
+    linear-gradient(135deg, color-mix(in srgb, var(--agent-color) 12%, transparent), transparent 38%),
+    rgba(255, 255, 255, 0.88);
+  box-shadow: 0 18px 48px rgba(42, 54, 82, 0.1);
+}
+
+html[data-theme="light"] .agent-avatar {
+  background: color-mix(in srgb, var(--agent-color) 11%, white);
+}
+
+html[data-theme="light"] .tag,
+html[data-theme="light"] .priority-pill {
+  background: rgba(27, 36, 56, 0.04);
+}
+
+html[data-theme="light"] .card-action.selected {
+  color: #ffffff;
+}
+
+html[data-theme="light"] .plot-grid {
+  background-image:
+    linear-gradient(rgba(29, 39, 60, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(29, 39, 60, 0.08) 1px, transparent 1px);
+}
+
+html[data-theme="light"] .pulse-node {
+  background: color-mix(in srgb, var(--node-color) 12%, white);
+}
+
+html[data-theme="light"] .pulse-node:hover,
+html[data-theme="light"] .pulse-node:focus-visible {
+  background: color-mix(in srgb, var(--node-color) 20%, white);
+}
+
+html[data-theme="light"] .benchmark-card {
+  background: rgba(255, 255, 255, 0.48);
+}
+
+html[data-theme="light"] .steward-console pre,
+html[data-theme="light"] .profile-summary {
+  color: #3f495d;
+}
+
+html[data-theme="light"] .compare-tray,
+html[data-theme="light"] dialog,
+html[data-theme="light"] .toast {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--shadow);
+}
+
+html[data-theme="light"] dialog::backdrop {
+  background: rgba(31, 39, 57, 0.42);
+}
+
+@media (max-width: 680px) {
+  html[data-theme="light"] .hero-panel::after {
+    background:
+      linear-gradient(0deg, rgba(250, 252, 255, 0.99) 0%, rgba(250, 252, 255, 0.91) 57%, rgba(250, 252, 255, 0.18) 100%),
+      linear-gradient(90deg, rgba(250, 252, 255, 0.38), transparent);
   }
 }
