@@ -85,7 +85,7 @@ const QUERY_PLATFORMS = [
   "Virtuals Protocol", "Coinbase AgentKit", "elizaOS", "Dify"
 ];
 
-const AGENT_PATTERN = /\b(ai agents?|agentic|agent platform|agent builder|agent sdk|multi-agent|agentcore|copilot studio|agentforce|agentkit|agentos)\b/i;
+const AGENT_PATTERN = /\b(ai agents?|agentic|agent platform|agent builder|agent sdk|multi-agent|autonomous agents?|software agents?|coding agents?|voice agents?|enterprise agents?|agent workflows?|agent runtime|agentcore|copilot studio|agentforce|agentkit|agentos)\b/i;
 const MAX_ITEM_AGE_DAYS = 45;
 
 function decodeEntities(value = "") {
@@ -189,7 +189,7 @@ function normalizeItem(raw, now = Date.now()) {
   const description = cleanText(raw.description || raw.summary).slice(0, 420);
   const combined = `${title} ${description}`;
   const platforms = matchPlatforms(combined);
-  if (!AGENT_PATTERN.test(combined) && platforms.length === 0) return null;
+  if (!AGENT_PATTERN.test(combined)) return null;
 
   const publishedAt = normalizeDate(raw.publishedAt) || new Date(now).toISOString();
   const ageHours = Math.max(0, (now - new Date(publishedAt).getTime()) / 36e5);
