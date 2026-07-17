@@ -806,16 +806,15 @@ function setupWatchAgentMotion() {
   const updateGaze = () => {
     const rect = els.watchAgentCore.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
-    const centerY = rect.top + rect.height * 0.34;
-    const deltaX = bounded((pointerX - centerX) / Math.max(window.innerWidth * 0.3, 1), -1, 1);
-    const deltaY = bounded((pointerY - centerY) / Math.max(window.innerHeight * 0.3, 1), -1, 1);
-    els.watchAgentCore.style.setProperty("--look-x", `${deltaX * 5}px`);
+    const centerY = rect.top + rect.height / 2;
+    const deltaX = bounded((pointerX - centerX) / Math.max(window.innerWidth * 0.32, 1), -1, 1);
+    const deltaY = bounded((pointerY - centerY) / Math.max(window.innerHeight * 0.32, 1), -1, 1);
+    els.watchAgentCore.style.setProperty("--look-x", `${deltaX * 4}px`);
     els.watchAgentCore.style.setProperty("--look-y", `${deltaY * 3}px`);
-    els.watchAgentCore.style.setProperty("--head-x", `${deltaX * 5.5}px`);
-    els.watchAgentCore.style.setProperty("--head-y", `${deltaY * 2.5}px`);
-    els.watchAgentCore.style.setProperty("--head-ry", `${deltaX * 4.5}deg`);
-    els.watchAgentCore.style.setProperty("--head-rx", `${deltaY * -3}deg`);
-    els.watchAgentCore.style.setProperty("--head-rz", `${deltaX * 1.6}deg`);
+    els.watchAgentCore.style.setProperty("--agent-x", `${deltaX * 5}px`);
+    els.watchAgentCore.style.setProperty("--agent-y", `${deltaY * 3}px`);
+    els.watchAgentCore.style.setProperty("--agent-ry", `${deltaX * 3.2}deg`);
+    els.watchAgentCore.style.setProperty("--agent-rx", `${deltaY * -2.2}deg`);
     motionFrame = null;
   };
 
