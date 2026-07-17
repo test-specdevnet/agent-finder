@@ -811,10 +811,10 @@ function setupWatchAgentMotion() {
     const deltaY = bounded((pointerY - centerY) / Math.max(window.innerHeight * 0.32, 1), -1, 1);
     els.watchAgentCore.style.setProperty("--look-x", `${deltaX * 4}px`);
     els.watchAgentCore.style.setProperty("--look-y", `${deltaY * 3}px`);
-    els.watchAgentCore.style.setProperty("--head-x", `${deltaX * 5}px`);
-    els.watchAgentCore.style.setProperty("--head-y", `${deltaY * 3}px`);
-    els.watchAgentCore.style.setProperty("--head-ry", `${deltaX * 3.2}deg`);
-    els.watchAgentCore.style.setProperty("--head-rx", `${deltaY * -2.2}deg`);
+    els.watchAgentCore.style.setProperty("--widget-x", `${deltaX * 5}px`);
+    els.watchAgentCore.style.setProperty("--widget-y", `${deltaY * 3}px`);
+    els.watchAgentCore.style.setProperty("--widget-ry", `${deltaX * 3.2}deg`);
+    els.watchAgentCore.style.setProperty("--widget-rx", `${deltaY * -2.2}deg`);
     motionFrame = null;
   };
 
