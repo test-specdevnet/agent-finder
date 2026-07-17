@@ -111,7 +111,7 @@ const AGENT_PATTERN = /\b(ai agents?|agentic|agent platform|agent builder|agent 
 const MAX_ITEM_AGE_DAYS = 45;
 const MAX_FEED_CHARS = 2_000_000;
 const MAX_ARCHIVE_ITEMS = 180;
-const CACHE_VERSION = "20260717-3";
+const CACHE_VERSION = "20260717-4";
 const STORE_KEY = "signal-scout:archive:v1";
 
 function decodeEntities(value = "") {
