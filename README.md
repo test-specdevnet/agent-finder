@@ -11,7 +11,7 @@ The app is dependency-free and deploys as a static site from the repository root
 - Company identity, specialties, builder mode, deployment, products, pricing, and official links per profile.
 - Notable agents and templates nested inside their parent platform instead of a separate agent directory.
 - Live Market Watch with a 24-hour thought stream and a spinnable 3D signal atlas.
-- Brand-colored geographic hotspots, regional camera presets, source inspection, zoom controls, and a complete list fallback.
+- One brand-colored map dot per geographic insight, regional camera presets, source inspection, zoom controls, and a complete list fallback.
 - Signal Scout, a Pages Function news agent that matches incoming coverage against the 64 tracked platform names, deduplicates, categorizes, and ranks each item.
 - MIT AI Agent Index, AI Agents List, Artificial Analysis, and cookie.fun as distinct research and discovery signals.
 - Optional local Data Steward mode for prioritizing opaque pricing and incomplete platform records.
@@ -27,7 +27,7 @@ Model and coding-agent benchmarks remain in the source ledger so model capabilit
 - `data.js` contains the source catalog and platform records.
 - `market-data.js` provides a verified browser fallback while the live feed is unavailable.
 - `app.js` handles filtering, requirement matching, comparison, profiles, source views, geographic signal inference, and Data Steward rules.
-- `functions/api/market-watch.js` collects 28 direct official/news feeds plus seven compact platform searches at `/api/market-watch`, reports adapter health, and caches sweeps for five minutes at the edge.
+- `functions/api/market-watch.js` collects 38 direct official/news feeds plus seven compact platform searches at `/api/market-watch`, balances coverage across sources and platforms, reports adapter health, and caches sweeps for five minutes at the edge.
 - `.github/workflows/signal-scout.yml` wakes the collector every ten minutes even when nobody has AgentFinder open.
 - `vendor/globe.gl.min.js` is a pinned Globe.GL 2.46.1 build used for the Three.js market globe.
 - `assets/world-countries.geojson` contains Natural Earth 1:110m country boundaries.
@@ -49,7 +49,7 @@ For a persistent rolling archive, create a Workers KV namespace and bind it to t
 
 Signal Scout polls its same-origin endpoint every five minutes while the app is open. The GitHub schedule performs an independent sweep every ten minutes. X uses the supported recent-search API; other coverage comes from publisher feeds, official project release feeds, and grouped news searches keyed to the tracked platform directory.
 
-The globe uses reported geography when an adapter supplies it, then explicit affected-market language, then a labeled platform-origin inference. Signals without a reliable location stay in List view instead of being assigned an invented coordinate.
+The globe uses reported geography when an adapter supplies it, then explicit affected-market language, then a labeled platform-origin inference. Nearby dots are gently spread around a shared location so every insight remains clickable. Signals without a reliable location stay in List view instead of being assigned an invented coordinate.
 
 ## Local Preview
 

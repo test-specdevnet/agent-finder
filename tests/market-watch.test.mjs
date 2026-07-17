@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { dedupe, normalizeItem, parseFeed } from "../functions/api/market-watch.js";
+import { dedupe, normalizeItem, parseFeed, selectDiverseItems } from "../functions/api/market-watch.js";
 
 test("platform-owned feeds carry their platform into parsed items", () => {
   const xml = `
@@ -109,4 +109,22 @@ test("reported signal geography is normalized for the market globe", () => {
     role: "Reported location",
     confidence: "reported"
   });
+});
+
+test("expanded archives preserve source diversity", () => {
+  const dominant = Array.from({ length: 35 }, (_, index) => ({
+    id: `dominant-${index}`,
+    source: "Dominant feed",
+    platforms: []
+  }));
+  const diverse = Array.from({ length: 10 }, (_, index) => ({
+    id: `diverse-${index}`,
+    source: `Source ${index}`,
+    platforms: [`Platform ${index}`]
+  }));
+
+  const selected = selectDiverseItems(dominant.concat(diverse), 30);
+  assert.equal(selected.length, 30);
+  assert.equal(selected.filter((item) => item.source === "Dominant feed").length, 28);
+  assert.equal(new Set(selected.map((item) => item.source)).size, 3);
 });

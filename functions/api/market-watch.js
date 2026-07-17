@@ -94,7 +94,16 @@ const FEEDS = [
   { name: "Vercel AI SDK Releases", url: "https://github.com/vercel/ai/releases.atom", weight: 8, platforms: ["Vercel AI SDK"], release: true },
   { name: "Mastra Releases", url: "https://github.com/mastra-ai/mastra/releases.atom", weight: 8, platforms: ["Mastra"], release: true },
   { name: "Haystack Releases", url: "https://github.com/deepset-ai/haystack/releases.atom", weight: 8, platforms: ["Haystack"], release: true },
-  { name: "elizaOS Releases", url: "https://github.com/elizaOS/eliza/releases.atom", weight: 8, platforms: ["elizaOS"], release: true }
+  { name: "elizaOS Releases", url: "https://github.com/elizaOS/eliza/releases.atom", weight: 8, platforms: ["elizaOS"], release: true },
+  { name: "OpenAI Agents SDK Releases", url: "https://github.com/openai/openai-agents-python/releases.atom", weight: 9, platforms: ["OpenAI Frontier"], release: true },
+  { name: "Google ADK Releases", url: "https://github.com/google/adk-python/releases.atom", weight: 9, platforms: ["Gemini Enterprise Agent Platform"], release: true },
+  { name: "Microsoft Agent Framework Releases", url: "https://github.com/microsoft/agent-framework/releases.atom", weight: 9, platforms: ["Microsoft Agent Platform"], release: true },
+  { name: "Strands Agents Releases", url: "https://github.com/strands-agents/sdk-python/releases.atom", weight: 9, platforms: ["Amazon Bedrock AgentCore"], release: true },
+  { name: "n8n Releases", url: "https://github.com/n8n-io/n8n/releases.atom", weight: 8, platforms: ["n8n"], release: true },
+  { name: "Rasa Releases", url: "https://github.com/RasaHQ/rasa/releases.atom", weight: 8, platforms: ["Rasa"], release: true },
+  { name: "Coinbase AgentKit Releases", url: "https://github.com/coinbase/agentkit/releases.atom", weight: 8, platforms: ["Coinbase AgentKit"], release: true },
+  { name: "Fetch.ai uAgents Releases", url: "https://github.com/fetchai/uAgents/releases.atom", weight: 8, platforms: ["Agentverse"], release: true },
+  { name: "Olas Open Autonomy Releases", url: "https://github.com/valory-xyz/open-autonomy/releases.atom", weight: 8, platforms: ["Olas"], release: true }
 ];
 
 const QUERY_PLATFORMS = [
@@ -108,10 +117,13 @@ const QUERY_PLATFORMS = [
 ];
 
 const AGENT_PATTERN = /\b(ai agents?|agentic|agent platform|agent builder|agent sdk|multi-agent|autonomous agents?|software agents?|coding agents?|voice agents?|enterprise agents?|agent workflows?|agent runtime|agentcore|copilot studio|agentforce|agentkit|agentos)\b/i;
-const MAX_ITEM_AGE_DAYS = 45;
+const MAX_ITEM_AGE_DAYS = 90;
 const MAX_FEED_CHARS = 2_000_000;
-const MAX_ARCHIVE_ITEMS = 180;
-const CACHE_VERSION = "20260717-4";
+const MAX_CURRENT_ITEMS = 360;
+const MAX_ARCHIVE_ITEMS = 600;
+const MAX_SOURCE_ITEMS = 28;
+const MAX_PLATFORM_ITEMS = 20;
+const CACHE_VERSION = "20260717-5";
 const STORE_KEY = "signal-scout:archive:v1";
 
 function decodeEntities(value = "") {
@@ -270,6 +282,31 @@ function dedupe(items) {
   });
 }
 
+function selectDiverseItems(items, limit = MAX_CURRENT_ITEMS) {
+  const selected = [];
+  const overflow = [];
+  const sourceCounts = new Map();
+  const platformCounts = new Map();
+
+  items.forEach((item) => {
+    const sourceKey = String(item.source || "Market source").toLowerCase();
+    const platformKey = item.platforms?.[0] || null;
+    const sourceFull = (sourceCounts.get(sourceKey) || 0) >= MAX_SOURCE_ITEMS;
+    const platformFull = platformKey && (platformCounts.get(platformKey) || 0) >= MAX_PLATFORM_ITEMS;
+    if (sourceFull || platformFull) {
+      overflow.push(item);
+      return;
+    }
+
+    selected.push(item);
+    sourceCounts.set(sourceKey, (sourceCounts.get(sourceKey) || 0) + 1);
+    if (platformKey) platformCounts.set(platformKey, (platformCounts.get(platformKey) || 0) + 1);
+  });
+
+  if (selected.length < limit) selected.push(...overflow.slice(0, limit - selected.length));
+  return selected.slice(0, limit);
+}
+
 async function readStoredItems(store) {
   if (!store?.get) return [];
   try {
@@ -425,9 +462,11 @@ export async function onRequestGet(context) {
     readStoredItems(env.SIGNAL_STORE)
   ]);
   const rawItems = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
-  const normalized = dedupe(rawItems.map((item) => normalizeItem(item, now)).filter(Boolean))
-    .sort((a, b) => b.score - a.score || new Date(b.publishedAt) - new Date(a.publishedAt))
-    .slice(0, 120);
+  const normalized = selectDiverseItems(
+    dedupe(rawItems.map((item) => normalizeItem(item, now)).filter(Boolean))
+      .sort((a, b) => b.score - a.score || new Date(b.publishedAt) - new Date(a.publishedAt)),
+    MAX_CURRENT_ITEMS
+  );
   const enriched = await enrichWithAI(normalized, env.AI);
   const restored = storedItems.map((item) => normalizeItem(item, now)).filter(Boolean);
   const merged = dedupe(enriched.items.concat(restored))
@@ -458,6 +497,7 @@ export async function onRequestGet(context) {
       sourcesFailed: sourceHealth.filter((source) => source.status === "failed").map((source) => source.name),
       sourceHealth,
       itemsCollected: rawItems.length,
+      itemsPublished: merged.length,
       itemsFresh24h: freshItems,
       persistence: env.SIGNAL_STORE ? "kv" : "edge-only",
       xConnected: Boolean(env.X_BEARER_TOKEN && results.at(-1)?.status === "fulfilled")
@@ -480,4 +520,4 @@ export async function onRequestGet(context) {
   return response;
 }
 
-export { categorize, dedupe, matchPlatforms, normalizeItem, parseFeed };
+export { categorize, dedupe, matchPlatforms, normalizeItem, parseFeed, selectDiverseItems };
