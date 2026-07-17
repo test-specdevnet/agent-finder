@@ -116,6 +116,7 @@ let marketGlobe;
 let marketGlobePoints = [];
 let marketGlobePolygons = [];
 let marketGlobeResizeObserver;
+let hoveredMarketCountryId = "";
 
 function escapeHtml(value) {
   return String(value)
@@ -526,6 +527,20 @@ function marketPointLabel(point) {
   return `<div style="max-width:260px;padding:8px 10px;color:#fbfbff;background:rgba(7,8,16,.92);border:1px solid rgba(255,255,255,.18);border-radius:5px;font:600 11px/1.4 Inter,system-ui,sans-serif"><strong style="display:block;color:${escapeHtml(point.color)}">${escapeHtml(point.label)}</strong><span>${escapeHtml(point.latest.title)}</span><small style="display:block;margin-top:4px;opacity:.65">${escapeHtml(point.latest.source)} / ${formatRelativeTime(point.latest.surfacedAt)}</small></div>`;
 }
 
+function marketCountryId(country) {
+  const properties = country?.properties || {};
+  return String(properties.ADM0_A3 || properties.ISO_A3 || properties.ADMIN || properties.NAME || "");
+}
+
+function marketCountryName(country) {
+  const properties = country?.properties || {};
+  return properties.ADMIN || properties.NAME_EN || properties.NAME_LONG || properties.NAME || "Country";
+}
+
+function marketCountryLabel(country) {
+  return `<div class="globe-country-label"><i></i><span>${escapeHtml(marketCountryName(country))}</span></div>`;
+}
+
 function updateGlobePointOfViewLabel(pointOfView = {}) {
   if (!els.marketGlobeCanvas) return;
   const label = els.marketRegion?.selectedOptions?.[0]?.textContent || "Global view";
@@ -547,6 +562,22 @@ function resizeMarketGlobe() {
   }
 }
 
+function syncMarketGlobePolygons() {
+  if (!marketGlobe) return;
+  const light = state.theme === "light";
+  const isHovered = (country) => hoveredMarketCountryId && marketCountryId(country) === hoveredMarketCountryId;
+  marketGlobe
+    .polygonCapColor((country) => isHovered(country)
+      ? (light ? "rgba(0,143,134,0.18)" : "rgba(58,248,229,0.16)")
+      : (light ? "rgba(255,255,255,0.18)" : "rgba(80,103,147,0.12)"))
+    .polygonSideColor((country) => isHovered(country)
+      ? (light ? "rgba(0,143,134,0.06)" : "rgba(58,248,229,0.055)")
+      : (light ? "rgba(103,88,223,0.03)" : "rgba(160,150,255,0.025)"))
+    .polygonStrokeColor((country) => isHovered(country)
+      ? (light ? "rgba(0,143,134,0.68)" : "rgba(58,248,229,0.76)")
+      : (light ? "rgba(73,94,126,0.26)" : "rgba(58,248,229,0.18)"));
+}
+
 function syncMarketGlobeTheme() {
   if (!marketGlobe) return;
   const light = state.theme === "light";
@@ -561,10 +592,9 @@ function syncMarketGlobeTheme() {
 
   marketGlobe
     .atmosphereColor(marketCategoryColor("product"))
-    .atmosphereAltitude(light ? 0.13 : 0.17)
-    .polygonCapColor(() => light ? "rgba(255,255,255,0.18)" : "rgba(80,103,147,0.12)")
-    .polygonSideColor(() => light ? "rgba(103,88,223,0.03)" : "rgba(160,150,255,0.025)")
-    .polygonStrokeColor(() => light ? "rgba(73,94,126,0.26)" : "rgba(58,248,229,0.18)");
+    .atmosphereAltitude(light ? 0.13 : 0.17);
+
+  syncMarketGlobePolygons();
 
   marketGlobePoints.forEach((point) => { point.color = marketCategoryColor(point.category); });
   marketGlobe.pointsData([...marketGlobePoints]).ringsData(marketGlobePoints.filter((point) => point.fresh).slice(0, 32));
@@ -630,7 +660,8 @@ async function setupMarketGlobe() {
       .showAtmosphere(true)
       .showGraticules(true)
       .polygonsData(marketGlobePolygons)
-      .polygonsTransitionDuration(0)
+      .polygonsTransitionDuration(180)
+      .polygonLabel(marketCountryLabel)
       .pointLat("lat")
       .pointLng("lng")
       .pointColor("color")
@@ -647,6 +678,12 @@ async function setupMarketGlobe() {
       .ringRepeatPeriod(1550)
       .onPointClick(focusMarketPoint)
       .onPointHover((point) => { els.marketGlobeCanvas.style.cursor = point ? "pointer" : "grab"; })
+      .onPolygonHover((country) => {
+        const nextCountryId = country ? marketCountryId(country) : "";
+        if (nextCountryId === hoveredMarketCountryId) return;
+        hoveredMarketCountryId = nextCountryId;
+        syncMarketGlobePolygons();
+      })
       .onZoom(updateGlobePointOfViewLabel)
       .onGlobeReady(() => {
         els.marketGlobeCanvas.dataset.ready = "true";
