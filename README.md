@@ -49,4 +49,4 @@ Run `npm run serve`, then open `http://localhost:4173`.
 
 ## Visual Asset
 
-The supplied AgentFinder identity artwork lives at `assets/agent-finder-logo.png` and is used for the favicon, page chrome, and animated Signal Scout. The hero image in `assets/agent-ops-hero.png` was generated for this project with the built-in image generation tool.
+The supplied AgentFinder identity artwork lives at `assets/agent-finder-logo.png` and is used for the favicon and page chrome. `assets/agent-finder-mascot.png` is the background-free, full-body Signal Scout used in Market Watch. The hero image in `assets/agent-ops-hero.png` was generated for this project with the built-in image generation tool.

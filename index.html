@@ -10,6 +10,7 @@
     <link rel="apple-touch-icon" href="assets/agent-finder-logo.png">
     <link rel="preload" href="assets/agent-ops-hero.png" as="image">
     <link rel="preload" href="assets/agent-finder-logo.png" as="image">
+    <link rel="preload" href="assets/agent-finder-mascot.png" as="image">
     <script>
       (() => {
         const savedTheme = localStorage.getItem("agentfinder-theme");
@@ -17,7 +18,7 @@
         document.documentElement.dataset.theme = savedTheme || systemTheme;
       })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=20260716-4">
+    <link rel="stylesheet" href="styles.css?v=20260717-2">
   </head>
   <body>
     <div class="cursor-light" id="cursorLight" aria-hidden="true"></div>
@@ -133,7 +134,7 @@
           <div class="thought-bubbles" id="thoughtBubbles"></div>
           <div class="watch-agent-shell">
             <div class="watch-agent-core" id="watchAgentCore">
-              <img src="assets/agent-finder-logo.png" alt="Signal Scout watching the agent market">
+              <img src="assets/agent-finder-mascot.png" alt="Signal Scout watching the agent market">
               <span class="watch-eye-mask eye-left" aria-hidden="true"><i></i></span>
               <span class="watch-eye-mask eye-right" aria-hidden="true"><i></i></span>
             </div>
@@ -338,6 +339,6 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="data.js?v=20260717-1"></script>
     <script src="market-data.js?v=20260717-1"></script>
-    <script src="app.js?v=20260717-1"></script>
+    <script src="app.js?v=20260717-2"></script>
   </body>
 </html>
