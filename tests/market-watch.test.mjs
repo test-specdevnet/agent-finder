@@ -90,3 +90,23 @@ test("dedupe keeps the first copy of a repeated story", () => {
 
   assert.deepEqual(dedupe(items), [items[0]]);
 });
+
+test("reported signal geography is normalized for the market globe", () => {
+  const item = normalizeItem({
+    title: "Agent platform launches in Singapore",
+    description: "A production agent platform is now available in the region.",
+    url: "https://example.com/news/singapore-launch",
+    source: "Market News",
+    publishedAt: "2026-07-17T12:00:00Z",
+    geo: { label: "Singapore", lat: "1.3521", lng: 103.8198, region: "asia-pacific" }
+  }, Date.parse("2026-07-17T13:00:00Z"));
+
+  assert.deepEqual(item.geo, {
+    label: "Singapore",
+    lat: 1.3521,
+    lng: 103.8198,
+    region: "asia-pacific",
+    role: "Reported location",
+    confidence: "reported"
+  });
+});

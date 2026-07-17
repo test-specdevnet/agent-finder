@@ -230,6 +230,16 @@ function normalizeItem(raw, now = Date.now()) {
   const matchScore = Math.min(30, scoredPlatformCount * 8);
   const engagementScore = Math.min(18, Number(raw.engagement || 0) / 25);
   const releasePenalty = raw.release ? 10 : 0;
+  const geo = raw.geo && Number.isFinite(Number(raw.geo.lat)) && Number.isFinite(Number(raw.geo.lng))
+    ? {
+        label: cleanText(raw.geo.label) || "Reported location",
+        lat: Number(raw.geo.lat),
+        lng: Number(raw.geo.lng),
+        region: cleanText(raw.geo.region) || "global",
+        role: cleanText(raw.geo.role) || "Reported location",
+        confidence: cleanText(raw.geo.confidence) || "reported"
+      }
+    : null;
   return {
     id: raw.id || stableId(`${title}|${raw.url}`),
     title,
@@ -242,6 +252,7 @@ function normalizeItem(raw, now = Date.now()) {
     platforms,
     signal: raw.signal || (raw.release ? "Platform release" : signalLabel(category, combined)),
     release: Boolean(raw.release),
+    geo,
     score: Math.round(recencyScore + matchScore + Number(raw.sourceWeight || 5) + engagementScore - releasePenalty)
   };
 }

@@ -10,7 +10,8 @@ The app is dependency-free and deploys as a static site from the repository root
 - Cloud, enterprise, developer, automation, voice/CX, and on-chain ecosystems.
 - Company identity, specialties, builder mode, deployment, products, pricing, and official links per profile.
 - Notable agents and templates nested inside their parent platform instead of a separate agent directory.
-- Live Market Watch with a 24-hour thought stream and a source-linked newswire archive.
+- Live Market Watch with a 24-hour thought stream and a spinnable 3D signal atlas.
+- Brand-colored geographic hotspots, regional camera presets, source inspection, zoom controls, and a complete list fallback.
 - Signal Scout, a Pages Function news agent that matches incoming coverage against the 64 tracked platform names, deduplicates, categorizes, and ranks each item.
 - MIT AI Agent Index, AI Agents List, Artificial Analysis, and cookie.fun as distinct research and discovery signals.
 - Optional local Data Steward mode for prioritizing opaque pricing and incomplete platform records.
@@ -25,9 +26,11 @@ Model and coding-agent benchmarks remain in the source ledger so model capabilit
 
 - `data.js` contains the source catalog and platform records.
 - `market-data.js` provides a verified browser fallback while the live feed is unavailable.
-- `app.js` handles filtering, requirement matching, comparison, profiles, source views, and Data Steward rules.
+- `app.js` handles filtering, requirement matching, comparison, profiles, source views, geographic signal inference, and Data Steward rules.
 - `functions/api/market-watch.js` collects 28 direct official/news feeds plus seven compact platform searches at `/api/market-watch`, reports adapter health, and caches sweeps for five minutes at the edge.
 - `.github/workflows/signal-scout.yml` wakes the collector every ten minutes even when nobody has AgentFinder open.
+- `vendor/globe.gl.min.js` is a pinned Globe.GL 2.46.1 build used for the Three.js market globe.
+- `assets/world-countries.geojson` contains Natural Earth 1:110m country boundaries.
 - Source facts were checked on July 16, 2026.
 
 Data Steward runs entirely in the browser. Its on/off state is stored locally and it does not transmit data or require an API key.
@@ -46,6 +49,8 @@ For a persistent rolling archive, create a Workers KV namespace and bind it to t
 
 Signal Scout polls its same-origin endpoint every five minutes while the app is open. The GitHub schedule performs an independent sweep every ten minutes. X uses the supported recent-search API; other coverage comes from publisher feeds, official project release feeds, and grouped news searches keyed to the tracked platform directory.
 
+The globe uses reported geography when an adapter supplies it, then explicit affected-market language, then a labeled platform-origin inference. Signals without a reliable location stay in List view instead of being assigned an invented coordinate.
+
 ## Local Preview
 
 Run `npm run serve`, then open `http://localhost:4173`.
@@ -53,3 +58,5 @@ Run `npm run serve`, then open `http://localhost:4173`.
 ## Visual Asset
 
 The supplied AgentFinder identity artwork lives at `assets/agent-finder-logo.png` and is used for the favicon, page chrome, and animated Signal Scout. The hero image in `assets/agent-ops-hero.png` was generated for this project with the built-in image generation tool.
+
+Globe.GL is MIT licensed; its license is included at `vendor/LICENSE.globe-gl.txt`. Natural Earth data is public domain.

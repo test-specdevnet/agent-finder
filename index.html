@@ -17,7 +17,7 @@
         document.documentElement.dataset.theme = savedTheme || systemTheme;
       })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=20260717-5">
+    <link rel="stylesheet" href="styles.css?v=20260717-6">
   </head>
   <body>
     <div class="cursor-light" id="cursorLight" aria-hidden="true"></div>
@@ -144,10 +144,21 @@
           <p class="thought-empty" id="thoughtEmpty" hidden>No fresh signals in the current thought window.</p>
         </div>
 
-        <div class="newswire-shell reveal">
-          <div class="newswire-heading">
-            <div><p class="eyebrow"><span></span> Signal archive</p><h3>Agent newswire</h3></div>
-            <div class="newswire-filters" id="marketFilters" role="group" aria-label="Filter market news">
+        <div class="market-atlas reveal">
+          <div class="atlas-heading">
+            <div>
+              <p class="eyebrow"><span></span> Global signal atlas</p>
+              <h3>3D market view</h3>
+              <p>Spin, zoom, and open hotspots to inspect where agent-market signals are emerging.</p>
+            </div>
+            <div class="market-view-switch" role="group" aria-label="Choose market view">
+              <button class="active" type="button" data-market-view="globe" aria-pressed="true">Globe</button>
+              <button type="button" data-market-view="list" aria-pressed="false">List</button>
+            </div>
+          </div>
+
+          <div class="atlas-toolbar">
+            <div class="newswire-filters" id="marketFilters" role="group" aria-label="Filter market signals">
               <button class="category-tab active" type="button" data-market-category="all">All</button>
               <button class="category-tab" type="button" data-market-category="launch">Launches</button>
               <button class="category-tab" type="button" data-market-category="product">Product</button>
@@ -155,8 +166,45 @@
               <button class="category-tab" type="button" data-market-category="research">Research</button>
               <button class="category-tab" type="button" data-market-category="policy">Policy</button>
             </div>
+            <label class="atlas-region" for="marketRegion">
+              <span>Region</span>
+              <select id="marketRegion">
+                <option value="global">Global</option>
+                <option value="north-america">North America</option>
+                <option value="europe">Europe</option>
+                <option value="asia-pacific">Asia-Pacific</option>
+                <option value="latin-america">Latin America</option>
+                <option value="middle-east-africa">Middle East &amp; Africa</option>
+              </select>
+            </label>
           </div>
-          <div class="market-newswire" id="marketNewswire" aria-live="polite"></div>
+
+          <div class="market-globe-view" id="marketGlobeView">
+            <div class="market-globe-stage" id="marketGlobeStage">
+              <div class="market-globe-canvas" id="marketGlobeCanvas" aria-label="Interactive 3D globe of agent market signals"></div>
+              <div class="globe-hud">
+                <span class="globe-live-label"><i></i><strong id="globeMappedCount">Mapping signals</strong></span>
+                <span id="globeViewLabel">Global view</span>
+              </div>
+              <div class="globe-controls" aria-label="Globe controls">
+                <button type="button" data-globe-action="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+                <button type="button" data-globe-action="zoom-out" aria-label="Zoom out" title="Zoom out">-</button>
+                <button class="globe-reset" type="button" data-globe-action="reset" aria-label="Reset globe" title="Reset globe">Reset</button>
+              </div>
+              <div class="globe-legend" aria-label="Signal categories">
+                <span class="legend-launch">Launch</span>
+                <span class="legend-product">Product</span>
+                <span class="legend-funding">Funding</span>
+                <span class="legend-research">Research</span>
+                <span class="legend-policy">Policy</span>
+              </div>
+              <aside class="globe-inspector" id="globeInspector" aria-live="polite"></aside>
+            </div>
+          </div>
+
+          <div class="market-list-view" id="marketListView" hidden>
+            <div class="market-newswire" id="marketNewswire" aria-live="polite"></div>
+          </div>
         </div>
       </section>
 
@@ -340,6 +388,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="data.js?v=20260717-1"></script>
     <script src="market-data.js?v=20260717-1"></script>
-    <script src="app.js?v=20260717-6"></script>
+    <script src="vendor/globe.gl.min.js?v=2.46.1"></script>
+    <script src="app.js?v=20260717-7"></script>
   </body>
 </html>
