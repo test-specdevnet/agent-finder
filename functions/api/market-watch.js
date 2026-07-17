@@ -74,7 +74,7 @@ const FEEDS = [
   { name: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", weight: 7 },
   { name: "VentureBeat AI", url: "https://venturebeat.com/category/ai/feed/", weight: 7 },
   { name: "Vercel", url: "https://vercel.com/atom", weight: 8 },
-  { name: "n8n Blog", url: "https://blog.n8n.io/rss/", weight: 8, platforms: ["n8n"] },
+  { name: "n8n Blog", url: "https://blog.n8n.io/rss/", weight: 8 },
   { name: "Hugging Face Blog", url: "https://huggingface.co/blog/feed.xml", weight: 7 },
   { name: "GitHub Changelog", url: "https://github.blog/changelog/feed/", weight: 7 },
   { name: "Semantic Kernel Blog", url: "https://devblogs.microsoft.com/semantic-kernel/feed/", weight: 8, platforms: ["Semantic Kernel"] },
