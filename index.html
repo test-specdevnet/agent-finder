@@ -6,7 +6,10 @@
     <meta name="theme-color" content="#070810">
     <meta name="description" content="Compare platforms for building, deploying, governing, and adopting AI agents.">
     <title>AgentFinder - Agentic Platform Intelligence</title>
+    <link rel="icon" type="image/png" href="assets/agent-finder-logo.png">
+    <link rel="apple-touch-icon" href="assets/agent-finder-logo.png">
     <link rel="preload" href="assets/agent-ops-hero.png" as="image">
+    <link rel="preload" href="assets/agent-finder-logo.png" as="image">
     <script>
       (() => {
         const savedTheme = localStorage.getItem("agentfinder-theme");
@@ -21,7 +24,7 @@
 
     <header class="mobile-header">
       <a class="brand-lockup" href="#dashboard" aria-label="AgentFinder dashboard">
-        <span class="brand-mark" aria-hidden="true"><span class="robot-antenna"></span><span class="robot-head"><i></i><i></i><b></b></span></span>
+        <span class="brand-mark" aria-hidden="true"><img class="brand-logo-image" src="assets/agent-finder-logo.png" alt=""></span>
         <span><strong>AgentFinder</strong><small>Platform intelligence</small></span>
       </a>
       <div class="mobile-actions">
@@ -32,7 +35,7 @@
 
     <aside class="side-rail" id="sideRail" aria-label="Primary navigation">
       <a class="brand-lockup rail-brand" href="#dashboard" aria-label="AgentFinder dashboard">
-        <span class="brand-mark" aria-hidden="true"><span class="robot-antenna"></span><span class="robot-head"><i></i><i></i><b></b></span></span>
+        <span class="brand-mark" aria-hidden="true"><img class="brand-logo-image" src="assets/agent-finder-logo.png" alt=""></span>
         <span><strong>AgentFinder</strong><small>Platform intelligence</small></span>
       </a>
 
@@ -41,17 +44,20 @@
         <a class="rail-link active" href="#dashboard" data-section="dashboard">
           <span class="rail-index">01</span><span><strong>Dashboard</strong><small>Coverage overview</small></span>
         </a>
+        <a class="rail-link" href="#market-watch" data-section="market-watch">
+          <span class="rail-index">02</span><span><strong>Market Watch</strong><small>Live agent signals</small></span><i class="market-nav-dot" id="marketNavDot"></i>
+        </a>
         <a class="rail-link" href="#compare" data-section="compare">
-          <span class="rail-index">02</span><span><strong>Platforms</strong><small>Build and deploy fit</small></span><b id="navPlatformCount">64</b>
+          <span class="rail-index">03</span><span><strong>Platforms</strong><small>Build and deploy fit</small></span><b id="navPlatformCount">64</b>
         </a>
         <a class="rail-link" href="#pulse" data-section="pulse">
-          <span class="rail-index">03</span><span><strong>Landscape</strong><small>Fit and evidence</small></span>
+          <span class="rail-index">04</span><span><strong>Landscape</strong><small>Fit and evidence</small></span>
         </a>
         <a class="rail-link" href="#signals" data-section="signals">
-          <span class="rail-index">04</span><span><strong>Research Signals</strong><small>Source coverage</small></span>
+          <span class="rail-index">05</span><span><strong>Research Signals</strong><small>Source coverage</small></span>
         </a>
         <a class="rail-link" href="#steward" data-section="steward">
-          <span class="rail-index">05</span><span><strong>Data Steward</strong><small>Internal review</small></span><i id="stewardNavDot"></i>
+          <span class="rail-index">06</span><span><strong>Data Steward</strong><small>Internal review</small></span><i id="stewardNavDot"></i>
         </a>
       </nav>
 
@@ -92,9 +98,63 @@
 
         <div class="coverage-preview" aria-label="AgentFinder coverage summary">
           <a href="#compare"><span>Tracked platforms</span><strong id="trackedCount">64</strong><small>Source-backed profiles</small></a>
-          <a href="#pulse"><span>Platform types</span><strong>6</strong><small>Cloud to on-chain</small></a>
+          <a class="market-launch-card" href="#market-watch"><span>Market watch</span><strong><i class="live-dot"></i> Live</strong><small id="liveInsightCount">Scanning platform signals</small></a>
           <a href="#signals"><span>Evidence layers</span><strong>6</strong><small>Primary + discovery</small></a>
           <a href="#steward"><span>Review queue</span><strong id="reviewCount">--</strong><small>Steward priority</small></a>
+        </div>
+      </section>
+
+      <section class="snap-section workspace-section market-watch-section" id="market-watch" aria-labelledby="marketWatchTitle">
+        <div class="section-heading market-watch-heading reveal">
+          <div>
+            <p class="eyebrow"><span></span> Live ecosystem intelligence</p>
+            <h2 id="marketWatchTitle">Market Watch</h2>
+            <p>Signal Scout tracks the names in our platform directory across product news, research, and the live conversation.</p>
+          </div>
+          <span class="source-status market-agent-state"><i id="marketStatusDot"></i><span id="marketStatusLabel">Warming up</span></span>
+        </div>
+
+        <div class="market-agent-bar glass-panel reveal delay-1" aria-label="Signal Scout status">
+          <div class="agent-identity">
+            <img src="assets/agent-finder-logo.png" alt="" aria-hidden="true">
+            <span><small>News aggregator agent</small><strong>Signal Scout</strong></span>
+          </div>
+          <div class="agent-telemetry">
+            <span><small>Thought window</small><strong>24 hours</strong></span>
+            <span><small>Sources</small><strong id="marketSourceCount">Connecting</strong></span>
+            <span><small>X stream</small><strong id="marketXStatus">Checking</strong></span>
+            <span><small>Last sweep</small><strong id="marketRefreshTime">Now</strong></span>
+          </div>
+          <button class="quiet-command pressable market-refresh" id="refreshMarket" type="button">Refresh feed</button>
+        </div>
+
+        <div class="thought-stage reveal delay-2" id="thoughtStage" aria-label="Fresh market insights from the last 24 hours">
+          <div class="thought-orbit" aria-hidden="true"></div>
+          <div class="thought-bubbles" id="thoughtBubbles"></div>
+          <div class="watch-agent-shell">
+            <div class="watch-agent-core" id="watchAgentCore">
+              <img src="assets/agent-finder-logo.png" alt="Signal Scout watching the agent market">
+              <span class="watch-eye-mask eye-left" aria-hidden="true"><i></i></span>
+              <span class="watch-eye-mask eye-right" aria-hidden="true"><i></i></span>
+            </div>
+            <div class="watch-agent-presence"><i></i><span id="thoughtCount">Scanning</span></div>
+          </div>
+          <p class="thought-empty" id="thoughtEmpty" hidden>No fresh signals in the current thought window.</p>
+        </div>
+
+        <div class="newswire-shell reveal">
+          <div class="newswire-heading">
+            <div><p class="eyebrow"><span></span> Signal archive</p><h3>Agent newswire</h3></div>
+            <div class="newswire-filters" id="marketFilters" role="group" aria-label="Filter market news">
+              <button class="category-tab active" type="button" data-market-category="all">All</button>
+              <button class="category-tab" type="button" data-market-category="launch">Launches</button>
+              <button class="category-tab" type="button" data-market-category="product">Product</button>
+              <button class="category-tab" type="button" data-market-category="funding">Funding</button>
+              <button class="category-tab" type="button" data-market-category="research">Research</button>
+              <button class="category-tab" type="button" data-market-category="policy">Policy</button>
+            </div>
+          </div>
+          <div class="market-newswire" id="marketNewswire" aria-live="polite"></div>
         </div>
       </section>
 
@@ -255,7 +315,7 @@
       </section>
 
       <footer>
-        <a class="brand-lockup" href="#dashboard"><span class="brand-mark" aria-hidden="true"><span class="robot-antenna"></span><span class="robot-head"><i></i><i></i><b></b></span></span><span><strong>AgentFinder</strong><small>Platform intelligence</small></span></a>
+        <a class="brand-lockup" href="#dashboard"><span class="brand-mark" aria-hidden="true"><img class="brand-logo-image" src="assets/agent-finder-logo.png" alt=""></span><span><strong>AgentFinder</strong><small>Platform intelligence</small></span></a>
         <p>Independent product research. Source facts checked Jul 16, 2026.</p>
       </footer>
     </main>
@@ -276,7 +336,8 @@
     </dialog>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="data.js?v=20260716-4"></script>
-    <script src="app.js?v=20260716-4"></script>
+    <script src="data.js?v=20260717-1"></script>
+    <script src="market-data.js?v=20260717-1"></script>
+    <script src="app.js?v=20260717-1"></script>
   </body>
 </html>

@@ -10,6 +10,8 @@ The app is dependency-free and deploys as a static site from the repository root
 - Cloud, enterprise, developer, automation, voice/CX, and on-chain ecosystems.
 - Company identity, specialties, builder mode, deployment, products, pricing, and official links per profile.
 - Notable agents and templates nested inside their parent platform instead of a separate agent directory.
+- Live Market Watch with a 24-hour thought stream and a source-linked newswire archive.
+- Signal Scout, a Pages Function news agent that matches incoming coverage against the 64 tracked platform names, deduplicates, categorizes, and ranks each item.
 - MIT AI Agent Index, AI Agents List, Artificial Analysis, and cookie.fun as distinct research and discovery signals.
 - Optional local Data Steward mode for prioritizing opaque pricing and incomplete platform records.
 
@@ -22,7 +24,9 @@ Model and coding-agent benchmarks remain in the source ledger so model capabilit
 ## Data Structure
 
 - `data.js` contains the source catalog and platform records.
+- `market-data.js` provides a verified browser fallback while the live feed is unavailable.
 - `app.js` handles filtering, requirement matching, comparison, profiles, source views, and Data Steward rules.
+- `functions/api/market-watch.js` collects RSS and news search feeds at `/api/market-watch` and caches sweeps for five minutes at the edge.
 - Source facts were checked on July 16, 2026.
 
 Data Steward runs entirely in the browser. Its on/off state is stored locally and it does not transmit data or require an API key.
@@ -35,10 +39,14 @@ Use these settings:
 - Build command: leave blank
 - Build output directory: `/`
 
+Market Watch works immediately with deterministic matching and classification. For AI-assisted summaries and classification, add a Workers AI binding named `AI` to the Pages project. To include X recent search, add `X_BEARER_TOKEN` as an encrypted Pages secret. The X token is used only inside the Pages Function.
+
+Signal Scout polls its same-origin endpoint every five minutes while the app is open. X uses the supported recent-search API; other coverage comes from publisher feeds and grouped news searches keyed to the tracked platform directory.
+
 ## Local Preview
 
 Run `npm run serve`, then open `http://localhost:4173`.
 
 ## Visual Asset
 
-The hero image in `assets/agent-ops-hero.png` was generated for this project with the built-in image generation tool. It depicts a human operator supervising multiple AI workflows with coral, cyan, and green practical lighting and no embedded interface text.
+The supplied AgentFinder identity artwork lives at `assets/agent-finder-logo.png` and is used for the favicon, page chrome, and animated Signal Scout. The hero image in `assets/agent-ops-hero.png` was generated for this project with the built-in image generation tool.

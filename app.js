@@ -27,6 +27,13 @@ const state = {
   selected: new Set(),
   stewardOnline: localStorage.getItem("agentfinder-steward") === "true",
   stewardSorted: false,
+  market: {
+    items: [],
+    category: "all",
+    agent: null,
+    loading: false,
+    fallback: true
+  },
   theme: document.documentElement.dataset.theme === "light" ? "light" : "dark"
 };
 
@@ -38,16 +45,31 @@ const els = {
   deployment: document.querySelector("#deploymentSelect"),
   sort: document.querySelector("#sortSelect"),
   resetFilters: document.querySelector("#resetFilters"),
-  categoryTabs: Array.from(document.querySelectorAll(".category-tab")),
+  categoryTabs: Array.from(document.querySelectorAll("[data-category]")),
   platformGrid: document.querySelector("#platformGrid"),
   resultCount: document.querySelector("#resultCount"),
   trackedCount: document.querySelector("#trackedCount"),
   navPlatformCount: document.querySelector("#navPlatformCount"),
   reviewCount: document.querySelector("#reviewCount"),
+  liveInsightCount: document.querySelector("#liveInsightCount"),
   loadMore: document.querySelector("#loadMoreButton"),
   pulseNodes: document.querySelector("#pulseNodes"),
   landscapeCards: document.querySelector("#landscapeCards"),
   sourceLedger: document.querySelector("#sourceLedger"),
+  marketNavDot: document.querySelector("#marketNavDot"),
+  marketStatusDot: document.querySelector("#marketStatusDot"),
+  marketStatusLabel: document.querySelector("#marketStatusLabel"),
+  marketSourceCount: document.querySelector("#marketSourceCount"),
+  marketXStatus: document.querySelector("#marketXStatus"),
+  marketRefreshTime: document.querySelector("#marketRefreshTime"),
+  refreshMarket: document.querySelector("#refreshMarket"),
+  thoughtStage: document.querySelector("#thoughtStage"),
+  thoughtBubbles: document.querySelector("#thoughtBubbles"),
+  thoughtCount: document.querySelector("#thoughtCount"),
+  thoughtEmpty: document.querySelector("#thoughtEmpty"),
+  watchAgentCore: document.querySelector("#watchAgentCore"),
+  marketFilters: Array.from(document.querySelectorAll("[data-market-category]")),
+  marketNewswire: document.querySelector("#marketNewswire"),
   stewardToggle: document.querySelector("#stewardToggle"),
   stewardModeLabel: document.querySelector("#stewardModeLabel"),
   stewardNavDot: document.querySelector("#stewardNavDot"),
@@ -77,6 +99,8 @@ const els = {
 };
 
 let toastTimer;
+let marketPollTimer;
+let marketResizeTimer;
 
 function escapeHtml(value) {
   return String(value)
@@ -229,6 +253,165 @@ function renderMetrics() {
   els.trackedCount.textContent = PLATFORM_DATA.length;
   els.navPlatformCount.textContent = PLATFORM_DATA.length;
   els.reviewCount.textContent = review;
+}
+
+function safeExternalUrl(value) {
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) ? url.href : "#";
+  } catch {
+    return "#";
+  }
+}
+
+function formatRelativeTime(value) {
+  const timestamp = new Date(value).getTime();
+  if (Number.isNaN(timestamp)) return "Recently";
+  const minutes = Math.max(0, Math.floor((Date.now() - timestamp) / 60000));
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric" }).format(new Date(timestamp));
+}
+
+function marketDate(value) {
+  const timestamp = new Date(value);
+  if (Number.isNaN(timestamp.getTime())) return "Recent";
+  return new Intl.DateTimeFormat("en", { month: "short", day: "numeric", year: "numeric" }).format(timestamp);
+}
+
+function normalizeMarketClientItem(item, index, seed = false) {
+  const now = Date.now();
+  const publishedAt = Number.isNaN(new Date(item.publishedAt).getTime()) ? new Date(now).toISOString() : new Date(item.publishedAt).toISOString();
+  const surfacedAt = seed && index < 6
+    ? new Date(now - index * 2.6 * 36e5).toISOString()
+    : (item.surfacedAt || publishedAt);
+  return {
+    id: String(item.id || `market-${index}`),
+    title: String(item.title || "Agent market update"),
+    summary: String(item.summary || "Signal Scout matched this update to the tracked platform market."),
+    url: safeExternalUrl(item.url),
+    source: String(item.source || "Market source"),
+    publishedAt,
+    surfacedAt,
+    category: ["launch", "product", "funding", "research", "policy"].includes(item.category) ? item.category : "product",
+    platforms: Array.isArray(item.platforms) ? item.platforms.slice(0, 4).map(String) : [],
+    signal: String(item.signal || "Market signal"),
+    score: Number(item.score || 0)
+  };
+}
+
+function useMarketSeed() {
+  state.market.items = MARKET_WATCH_SEED.map((item, index) => normalizeMarketClientItem(item, index, true));
+  state.market.agent = {
+    status: "ready",
+    mode: "verified archive",
+    refreshedAt: new Date().toISOString(),
+    sourcesSucceeded: MARKET_WATCH_SEED.length,
+    sourcesTotal: MARKET_WATCH_SEED.length,
+    xConnected: false
+  };
+  state.market.fallback = true;
+  renderMarketWatch();
+}
+
+function getMarketCollections() {
+  const sorted = [...state.market.items].sort((a, b) => {
+    return new Date(b.surfacedAt) - new Date(a.surfacedAt) || new Date(b.publishedAt) - new Date(a.publishedAt);
+  });
+  const fresh = sorted.filter((item) => Date.now() - new Date(item.surfacedAt).getTime() <= 24 * 36e5);
+  const thoughtLimit = window.innerWidth <= 680 ? 4 : (window.innerWidth <= 900 ? 6 : 8);
+  const featured = fresh.slice(0, thoughtLimit);
+  const featuredIds = new Set(featured.map((item) => item.id));
+  const archive = sorted.filter((item) => !featuredIds.has(item.id));
+  return { fresh, featured, archive };
+}
+
+function renderThoughtBubbles(featured) {
+  els.thoughtBubbles.innerHTML = featured.map((item, index) => `
+    <a class="thought-bubble thought-${item.category}" data-slot="${index + 1}" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" style="--float-delay:${(index * -0.73).toFixed(2)}s;--float-duration:${8 + (index % 4) * 1.1}s">
+      <span class="thought-signal">${escapeHtml(item.signal)}</span>
+      <strong>${escapeHtml(item.title)}</strong>
+      <small>${escapeHtml(item.source)} / ${formatRelativeTime(item.surfacedAt)}</small>
+    </a>`).join("");
+  els.thoughtEmpty.hidden = featured.length > 0;
+}
+
+function renderNewswire(archive) {
+  const filtered = archive.filter((item) => state.market.category === "all" || item.category === state.market.category);
+  if (!filtered.length) {
+    els.marketNewswire.innerHTML = `
+      <div class="newswire-empty"><strong>No archived ${state.market.category === "all" ? "signals" : labelize(state.market.category).toLowerCase()}</strong><span>Signal Scout will move insights here as the 24-hour window rolls forward.</span></div>`;
+    return;
+  }
+
+  els.marketNewswire.innerHTML = filtered.slice(0, 36).map((item) => `
+    <a class="newswire-row" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">
+      <time datetime="${escapeHtml(item.publishedAt)}"><strong>${formatRelativeTime(item.publishedAt)}</strong><small>${marketDate(item.publishedAt)}</small></time>
+      <span class="newswire-category category-${item.category}">${labelize(item.category)}</span>
+      <span class="newswire-story">
+        <small>${escapeHtml(item.source)}</small>
+        <strong>${escapeHtml(item.title)}</strong>
+        <span>${escapeHtml(item.summary)}</span>
+      </span>
+      <span class="newswire-platforms">${item.platforms.length ? item.platforms.map((platform) => `<b>${escapeHtml(platform)}</b>`).join("") : "<b>Agent market</b>"}</span>
+      <span class="newswire-open">Open source</span>
+    </a>`).join("");
+}
+
+function renderMarketWatch() {
+  const { fresh, featured, archive } = getMarketCollections();
+  const agent = state.market.agent || {};
+  const live = !state.market.fallback && agent.status === "live";
+  renderThoughtBubbles(featured);
+  renderNewswire(archive);
+
+  els.thoughtCount.textContent = featured.length ? `${fresh.length} fresh signal${fresh.length === 1 ? "" : "s"}` : "Scanning the market";
+  els.liveInsightCount.textContent = `${fresh.length} fresh insight${fresh.length === 1 ? "" : "s"}`;
+  els.marketStatusLabel.textContent = live ? `Signal Scout live / ${String(agent.mode || "agent-assisted").replace("-", " ")}` : "Signal Scout ready";
+  els.marketStatusDot.classList.toggle("online", live);
+  els.marketNavDot.classList.toggle("online", live || fresh.length > 0);
+  els.marketSourceCount.textContent = state.market.fallback
+    ? `${agent.sourcesSucceeded || 0} verified`
+    : `${agent.sourcesSucceeded || 0}/${agent.sourcesTotal || 0} live`;
+  els.marketXStatus.textContent = agent.xConnected ? "Connected" : "Standby";
+  els.marketRefreshTime.textContent = formatRelativeTime(agent.refreshedAt || new Date());
+  els.marketFilters.forEach((button) => button.classList.toggle("active", button.dataset.marketCategory === state.market.category));
+}
+
+async function loadMarketWatch(options = {}) {
+  if (state.market.loading) return;
+  state.market.loading = true;
+  els.refreshMarket.disabled = true;
+  els.refreshMarket.classList.add("is-loading");
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 9000);
+  try {
+    const response = await fetch("/api/market-watch", {
+      headers: { Accept: "application/json" },
+      signal: controller.signal,
+      cache: "no-store"
+    });
+    if (!response.ok) throw new Error(`Market feed returned ${response.status}`);
+    const payload = await response.json();
+    if (!Array.isArray(payload.items) || payload.items.length === 0) throw new Error("Market feed is empty");
+    state.market.items = payload.items.map((item, index) => normalizeMarketClientItem(item, index));
+    state.market.agent = payload.agent || {};
+    state.market.fallback = false;
+    renderMarketWatch();
+    if (options.announce) showToast("Signal Scout completed a fresh sweep");
+  } catch {
+    if (!state.market.items.length) useMarketSeed();
+    if (options.announce) showToast("Live sweep unavailable; verified signals remain visible");
+  } finally {
+    window.clearTimeout(timeout);
+    state.market.loading = false;
+    els.refreshMarket.disabled = false;
+    els.refreshMarket.classList.remove("is-loading");
+  }
 }
 
 function renderPlatforms() {
@@ -576,17 +759,17 @@ function setupRevealObserver() {
 function setupScrollUI() {
   const railLinks = Array.from(document.querySelectorAll(".rail-link"));
   const sections = railLinks.map((link) => document.getElementById(link.dataset.section)).filter(Boolean);
-  const sectionObserver = new IntersectionObserver((entries) => {
-    const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-    if (!visible) return;
-    railLinks.forEach((link) => link.classList.toggle("active", link.dataset.section === visible.target.id));
-  }, { threshold: [0.25, 0.55], rootMargin: "-12% 0px -35% 0px" });
-  sections.forEach((section) => sectionObserver.observe(section));
 
   const updateProgress = () => {
     const scrollable = document.documentElement.scrollHeight - window.innerHeight;
     const progress = scrollable > 0 ? window.scrollY / scrollable : 0;
     els.railProgress.style.width = `${bounded(progress * 100, 0, 100)}%`;
+    const readingLine = window.innerHeight * 0.34;
+    const current = sections.find((section) => {
+      const rect = section.getBoundingClientRect();
+      return rect.top <= readingLine && rect.bottom > readingLine;
+    }) || sections[0];
+    railLinks.forEach((link) => link.classList.toggle("active", link.dataset.section === current.id));
   };
   window.addEventListener("scroll", updateProgress, { passive: true });
   updateProgress();
@@ -612,6 +795,50 @@ function setupPointerEffects() {
   });
 }
 
+function setupWatchAgentMotion() {
+  if (!els.watchAgentCore) return;
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const finePointer = window.matchMedia("(pointer: fine)").matches;
+  let motionFrame;
+  let pointerX = window.innerWidth / 2;
+  let pointerY = window.innerHeight / 2;
+
+  const updateGaze = () => {
+    const rect = els.watchAgentCore.getBoundingClientRect();
+    const centerX = rect.left + rect.width / 2;
+    const centerY = rect.top + rect.height / 2;
+    const deltaX = bounded((pointerX - centerX) / Math.max(window.innerWidth * 0.32, 1), -1, 1);
+    const deltaY = bounded((pointerY - centerY) / Math.max(window.innerHeight * 0.32, 1), -1, 1);
+    els.watchAgentCore.style.setProperty("--look-x", `${deltaX * 4}px`);
+    els.watchAgentCore.style.setProperty("--look-y", `${deltaY * 3}px`);
+    els.watchAgentCore.style.setProperty("--agent-x", `${deltaX * 5}px`);
+    els.watchAgentCore.style.setProperty("--agent-y", `${deltaY * 3}px`);
+    els.watchAgentCore.style.setProperty("--agent-ry", `${deltaX * 3.2}deg`);
+    els.watchAgentCore.style.setProperty("--agent-rx", `${deltaY * -2.2}deg`);
+    motionFrame = null;
+  };
+
+  if (finePointer && !reducedMotion) {
+    window.addEventListener("pointermove", (event) => {
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      if (!motionFrame) motionFrame = window.requestAnimationFrame(updateGaze);
+    }, { passive: true });
+  }
+
+  if (!reducedMotion) {
+    const scheduleBlink = () => {
+      const delay = 2800 + Math.random() * 3200;
+      window.setTimeout(() => {
+        els.watchAgentCore.classList.add("is-blinking");
+        window.setTimeout(() => els.watchAgentCore.classList.remove("is-blinking"), 145);
+        scheduleBlink();
+      }, delay);
+    };
+    scheduleBlink();
+  }
+}
+
 function bindEvents() {
   els.platformSearch.addEventListener("input", () => {
     els.globalSearch.value = els.platformSearch.value;
@@ -623,6 +850,13 @@ function bindEvents() {
   });
   [els.specialty, els.builder, els.deployment, els.sort].forEach((control) => control.addEventListener("change", applyFilters));
   els.resetFilters.addEventListener("click", resetFilters);
+  els.refreshMarket.addEventListener("click", () => loadMarketWatch({ announce: true }));
+  els.marketFilters.forEach((button) => {
+    button.addEventListener("click", () => {
+      state.market.category = button.dataset.marketCategory;
+      renderMarketWatch();
+    });
+  });
 
   document.addEventListener("keydown", (event) => {
     if (event.key === "/" && !/input|select|textarea/i.test(document.activeElement.tagName)) {
@@ -717,11 +951,22 @@ function bindEvents() {
       els.mobileMenuButton.setAttribute("aria-expanded", "false");
     });
   });
+
+  window.addEventListener("resize", () => {
+    window.clearTimeout(marketResizeTimer);
+    marketResizeTimer = window.setTimeout(renderMarketWatch, 160);
+  }, { passive: true });
+
+  document.addEventListener("visibilitychange", () => {
+    const refreshedAt = new Date(state.market.agent?.refreshedAt || 0).getTime();
+    if (!document.hidden && Date.now() - refreshedAt > 5 * 60000) loadMarketWatch();
+  });
 }
 
 function init() {
   applyTheme(state.theme);
   renderMetrics();
+  useMarketSeed();
   renderPlatforms();
   renderPulse();
   renderSourceLedger();
@@ -732,6 +977,9 @@ function init() {
   setupRevealObserver();
   setupScrollUI();
   setupPointerEffects();
+  setupWatchAgentMotion();
+  loadMarketWatch();
+  marketPollTimer = window.setInterval(loadMarketWatch, 5 * 60000);
 }
 
 init();
