@@ -123,7 +123,7 @@ const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260717-5";
+const CACHE_VERSION = "20260717-6";
 const STORE_KEY = "signal-scout:archive:v1";
 
 function decodeEntities(value = "") {
@@ -236,7 +236,7 @@ function normalizeItem(raw, now = Date.now()) {
   const ageHours = Math.max(0, (now - new Date(publishedAt).getTime()) / 36e5);
   if (ageHours > MAX_ITEM_AGE_DAYS * 24) return null;
 
-  const category = raw.category || categorize(combined);
+  const category = raw.category || (raw.release ? "product" : categorize(combined));
   const recencyScore = Math.max(0, 42 - ageHours / 6);
   const scoredPlatformCount = ownedPlatforms.length || platforms.length;
   const matchScore = Math.min(30, scoredPlatformCount * 8);

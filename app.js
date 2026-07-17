@@ -387,30 +387,36 @@ function marketPointHash(value) {
 }
 
 function buildMarketGlobePoints(items) {
+  const mapped = items.map((item) => ({ item, geo: inferMarketLocation(item) })).filter((entry) => entry.geo);
+  const locationTotals = mapped.reduce((totals, entry) => {
+    totals.set(entry.geo.label, (totals.get(entry.geo.label) || 0) + 1);
+    return totals;
+  }, new Map());
   const locationCounts = new Map();
-  return items.flatMap((item) => {
-    const geo = inferMarketLocation(item);
-    if (!geo) return [];
-
+  return mapped.map(({ item, geo }) => {
+    const clusterSize = locationTotals.get(geo.label) || 1;
     const locationIndex = locationCounts.get(geo.label) || 0;
     locationCounts.set(geo.label, locationIndex + 1);
     const hash = marketPointHash(item.id);
     const angle = ((locationIndex * 137.508) + (hash % 41)) * (Math.PI / 180);
-    const radius = locationIndex === 0 ? 0 : Math.min(2.4, 0.34 + Math.sqrt(locationIndex) * 0.34);
+    const spreadLimit = clusterSize > 60 ? 3.8 : clusterSize > 24 ? 3.1 : clusterSize > 8 ? 2.3 : 1.55;
+    const radius = locationIndex === 0 ? 0 : Math.min(spreadLimit, 0.38 + Math.sqrt(locationIndex) * 0.32);
     const longitudeScale = Math.max(0.48, Math.cos(geo.lat * Math.PI / 180));
     const fresh = Date.now() - new Date(item.surfacedAt).getTime() <= 24 * 36e5;
+    const baseMarkerRadius = clusterSize > 60 ? 0.11 : clusterSize > 24 ? 0.14 : clusterSize > 8 ? 0.18 : 0.25;
 
-    return [{
+    return {
       ...geo,
       category: item.category,
       items: [item],
       latest: item,
       count: 1,
       fresh,
+      markerRadius: baseMarkerRadius + (fresh ? 0.05 : 0),
       lat: geo.lat + Math.sin(angle) * radius,
       lng: geo.lng + Math.cos(angle) * radius / longitudeScale,
       color: marketCategoryColor(item.category)
-    }];
+    };
   });
 }
 
@@ -628,7 +634,7 @@ async function setupMarketGlobe() {
       .pointLat("lat")
       .pointLng("lng")
       .pointColor("color")
-      .pointRadius((point) => point.fresh ? 0.34 : 0.26)
+      .pointRadius("markerRadius")
       .pointAltitude(0.002)
       .pointResolution(12)
       .pointsMerge(false)

@@ -80,6 +80,7 @@ test("routine releases rank below current platform news", () => {
   }, now);
 
   assert.ok(news.score > release.score);
+  assert.equal(release.category, "product");
 });
 
 test("dedupe keeps the first copy of a repeated story", () => {
