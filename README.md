@@ -26,7 +26,8 @@ Model and coding-agent benchmarks remain in the source ledger so model capabilit
 - `data.js` contains the source catalog and platform records.
 - `market-data.js` provides a verified browser fallback while the live feed is unavailable.
 - `app.js` handles filtering, requirement matching, comparison, profiles, source views, and Data Steward rules.
-- `functions/api/market-watch.js` collects RSS and news search feeds at `/api/market-watch` and caches sweeps for five minutes at the edge.
+- `functions/api/market-watch.js` collects 28 direct official/news feeds plus seven compact platform searches at `/api/market-watch`, reports adapter health, and caches sweeps for five minutes at the edge.
+- `.github/workflows/signal-scout.yml` wakes the collector every ten minutes even when nobody has AgentFinder open.
 - Source facts were checked on July 16, 2026.
 
 Data Steward runs entirely in the browser. Its on/off state is stored locally and it does not transmit data or require an API key.
@@ -41,7 +42,9 @@ Use these settings:
 
 Market Watch works immediately with deterministic matching and classification. For AI-assisted summaries and classification, add a Workers AI binding named `AI` to the Pages project. To include X recent search, add `X_BEARER_TOKEN` as an encrypted Pages secret. The X token is used only inside the Pages Function.
 
-Signal Scout polls its same-origin endpoint every five minutes while the app is open. X uses the supported recent-search API; other coverage comes from publisher feeds and grouped news searches keyed to the tracked platform directory.
+For a persistent rolling archive, create a Workers KV namespace and bind it to the Pages project as `SIGNAL_STORE`. Signal Scout continues to run without this binding, but its history remains edge-only and may be evicted. With KV attached, every scheduled sweep merges newly discovered items into a 60-day archive.
+
+Signal Scout polls its same-origin endpoint every five minutes while the app is open. The GitHub schedule performs an independent sweep every ten minutes. X uses the supported recent-search API; other coverage comes from publisher feeds, official project release feeds, and grouped news searches keyed to the tracked platform directory.
 
 ## Local Preview
 

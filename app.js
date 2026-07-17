@@ -388,7 +388,7 @@ async function loadMarketWatch(options = {}) {
   els.refreshMarket.disabled = true;
   els.refreshMarket.classList.add("is-loading");
   const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 9000);
+  const timeout = window.setTimeout(() => controller.abort(), 14000);
   try {
     const response = await fetch("/api/market-watch", {
       headers: { Accept: "application/json" },

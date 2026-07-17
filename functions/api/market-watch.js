@@ -72,7 +72,29 @@ const FEEDS = [
   { name: "Microsoft Cloud Blog", url: "https://www.microsoft.com/en-us/microsoft-cloud/blog/feed/", weight: 9 },
   { name: "Salesforce News", url: "https://www.salesforce.com/news/feed/", weight: 9 },
   { name: "TechCrunch AI", url: "https://techcrunch.com/category/artificial-intelligence/feed/", weight: 7 },
-  { name: "VentureBeat AI", url: "https://venturebeat.com/category/ai/feed/", weight: 7 }
+  { name: "VentureBeat AI", url: "https://venturebeat.com/category/ai/feed/", weight: 7 },
+  { name: "Vercel", url: "https://vercel.com/atom", weight: 8 },
+  { name: "n8n Blog", url: "https://blog.n8n.io/rss/", weight: 8, platforms: ["n8n"] },
+  { name: "Hugging Face Blog", url: "https://huggingface.co/blog/feed.xml", weight: 7 },
+  { name: "GitHub Changelog", url: "https://github.blog/changelog/feed/", weight: 7 },
+  { name: "Semantic Kernel Blog", url: "https://devblogs.microsoft.com/semantic-kernel/feed/", weight: 8, platforms: ["Semantic Kernel"] },
+  { name: "NVIDIA AI Blog", url: "https://blogs.nvidia.com/feed/", weight: 7 },
+  { name: "LangGraph Releases", url: "https://github.com/langchain-ai/langgraph/releases.atom", weight: 8, platforms: ["LangSmith Platform"], release: true },
+  { name: "CrewAI Releases", url: "https://github.com/crewAIInc/crewAI/releases.atom", weight: 8, platforms: ["CrewAI"], release: true },
+  { name: "LlamaIndex Releases", url: "https://github.com/run-llama/llama_index/releases.atom", weight: 8, platforms: ["LlamaIndex"], release: true },
+  { name: "Dify Releases", url: "https://github.com/langgenius/dify/releases.atom", weight: 8, platforms: ["Dify"], release: true },
+  { name: "Flowise Releases", url: "https://github.com/FlowiseAI/Flowise/releases.atom", weight: 8, platforms: ["Flowise"], release: true },
+  { name: "Langflow Releases", url: "https://github.com/langflow-ai/langflow/releases.atom", weight: 8, platforms: ["Langflow"], release: true },
+  { name: "AutoGen Releases", url: "https://github.com/microsoft/autogen/releases.atom", weight: 8, platforms: ["AutoGen"], release: true },
+  { name: "Semantic Kernel Releases", url: "https://github.com/microsoft/semantic-kernel/releases.atom", weight: 8, platforms: ["Semantic Kernel"], release: true },
+  { name: "PydanticAI Releases", url: "https://github.com/pydantic/pydantic-ai/releases.atom", weight: 8, platforms: ["PydanticAI"], release: true },
+  { name: "Agno Releases", url: "https://github.com/agno-agi/agno/releases.atom", weight: 8, platforms: ["Agno AgentOS"], release: true },
+  { name: "smolagents Releases", url: "https://github.com/huggingface/smolagents/releases.atom", weight: 8, platforms: ["smolagents"], release: true },
+  { name: "Cloudflare Agents Releases", url: "https://github.com/cloudflare/agents/releases.atom", weight: 8, platforms: ["Cloudflare Agents"], release: true },
+  { name: "Vercel AI SDK Releases", url: "https://github.com/vercel/ai/releases.atom", weight: 8, platforms: ["Vercel AI SDK"], release: true },
+  { name: "Mastra Releases", url: "https://github.com/mastra-ai/mastra/releases.atom", weight: 8, platforms: ["Mastra"], release: true },
+  { name: "Haystack Releases", url: "https://github.com/deepset-ai/haystack/releases.atom", weight: 8, platforms: ["Haystack"], release: true },
+  { name: "elizaOS Releases", url: "https://github.com/elizaOS/eliza/releases.atom", weight: 8, platforms: ["elizaOS"], release: true }
 ];
 
 const QUERY_PLATFORMS = [
@@ -87,7 +109,10 @@ const QUERY_PLATFORMS = [
 
 const AGENT_PATTERN = /\b(ai agents?|agentic|agent platform|agent builder|agent sdk|multi-agent|autonomous agents?|software agents?|coding agents?|voice agents?|enterprise agents?|agent workflows?|agent runtime|agentcore|copilot studio|agentforce|agentkit|agentos)\b/i;
 const MAX_ITEM_AGE_DAYS = 45;
-const CACHE_VERSION = "20260717-2";
+const MAX_FEED_CHARS = 2_000_000;
+const MAX_ARCHIVE_ITEMS = 180;
+const CACHE_VERSION = "20260717-3";
+const STORE_KEY = "signal-scout:archive:v1";
 
 function decodeEntities(value = "") {
   return String(value)
@@ -125,7 +150,7 @@ function readLink(block) {
 }
 
 function parseFeed(xml, feed) {
-  const itemBlocks = xml.match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)>/gi) || [];
+  const itemBlocks = String(xml).slice(0, MAX_FEED_CHARS).match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)>/gi) || [];
   return itemBlocks.map((block) => {
     const sourceMatch = block.match(/<source(?:\s[^>]*)?>([\s\S]*?)<\/source>/i);
     const title = cleanText(readTag(block, ["title"]));
@@ -137,7 +162,9 @@ function parseFeed(xml, feed) {
       url: readLink(block),
       source: cleanText(sourceMatch?.[1]) || feed.name,
       publishedAt,
-      sourceWeight: feed.weight
+      sourceWeight: feed.weight,
+      platforms: feed.platforms || [],
+      release: Boolean(feed.release)
     };
   }).filter((item) => item.title && item.url);
 }
@@ -189,8 +216,9 @@ function normalizeItem(raw, now = Date.now()) {
   const title = cleanText(raw.title);
   const description = cleanText(raw.description || raw.summary).slice(0, 420);
   const combined = `${title} ${description}`;
-  const platforms = matchPlatforms(combined);
-  if (!AGENT_PATTERN.test(combined)) return null;
+  const ownedPlatforms = raw.platforms || [];
+  const platforms = [...new Set([...ownedPlatforms, ...matchPlatforms(combined)])];
+  if (!AGENT_PATTERN.test(combined) && ownedPlatforms.length === 0) return null;
 
   const publishedAt = normalizeDate(raw.publishedAt) || new Date(now).toISOString();
   const ageHours = Math.max(0, (now - new Date(publishedAt).getTime()) / 36e5);
@@ -198,8 +226,10 @@ function normalizeItem(raw, now = Date.now()) {
 
   const category = raw.category || categorize(combined);
   const recencyScore = Math.max(0, 42 - ageHours / 6);
-  const matchScore = Math.min(30, platforms.length * 8);
+  const scoredPlatformCount = ownedPlatforms.length || platforms.length;
+  const matchScore = Math.min(30, scoredPlatformCount * 8);
   const engagementScore = Math.min(18, Number(raw.engagement || 0) / 25);
+  const releasePenalty = raw.release ? 10 : 0;
   return {
     id: raw.id || stableId(`${title}|${raw.url}`),
     title,
@@ -210,8 +240,9 @@ function normalizeItem(raw, now = Date.now()) {
     surfacedAt: publishedAt,
     category,
     platforms,
-    signal: raw.signal || signalLabel(category, combined),
-    score: Math.round(recencyScore + matchScore + Number(raw.sourceWeight || 5) + engagementScore)
+    signal: raw.signal || (raw.release ? "Platform release" : signalLabel(category, combined)),
+    release: Boolean(raw.release),
+    score: Math.round(recencyScore + matchScore + Number(raw.sourceWeight || 5) + engagementScore - releasePenalty)
   };
 }
 
@@ -228,12 +259,34 @@ function dedupe(items) {
   });
 }
 
-async function fetchText(url, headers = {}) {
+async function readStoredItems(store) {
+  if (!store?.get) return [];
+  try {
+    const stored = await store.get(STORE_KEY, { type: "json" });
+    const items = Array.isArray(stored) ? stored : stored?.items;
+    return Array.isArray(items) ? items : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writeStoredItems(store, items, now) {
+  if (!store?.put) return;
+  await store.put(STORE_KEY, JSON.stringify({
+    updatedAt: new Date(now).toISOString(),
+    items
+  }), { expirationTtl: 60 * 24 * 60 * 60 });
+}
+
+async function fetchText(url, headers = {}, timeoutMs = 8500) {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 6500);
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
-      headers: { "User-Agent": "AgentFinder-SignalScout/1.0", ...headers },
+      headers: {
+        "User-Agent": "Mozilla/5.0 (compatible; AgentFinder-SignalScout/1.1; +https://agent-finder.pages.dev/)",
+        ...headers
+      },
       signal: controller.signal
     });
     if (!response.ok) throw new Error(`Feed returned ${response.status}`);
@@ -245,7 +298,7 @@ async function fetchText(url, headers = {}) {
 
 function googleNewsFeeds() {
   const chunks = [];
-  for (let index = 0; index < QUERY_PLATFORMS.length; index += 7) chunks.push(QUERY_PLATFORMS.slice(index, index + 7));
+  for (let index = 0; index < QUERY_PLATFORMS.length; index += 4) chunks.push(QUERY_PLATFORMS.slice(index, index + 4));
   return chunks.map((names, index) => {
     const platforms = names.map((name) => `"${name}"`).join(" OR ");
     const query = `(${platforms}) ("AI agent" OR agentic) when:7d`;
@@ -258,7 +311,7 @@ function googleNewsFeeds() {
 }
 
 async function collectFeed(feed) {
-  const xml = await fetchText(feed.url, { Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" });
+  const xml = await fetchText(feed.url, { Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" }, feed.timeoutMs || 8500);
   return parseFeed(xml, feed);
 }
 
@@ -356,13 +409,31 @@ export async function onRequestGet(context) {
   const sources = FEEDS.concat(googleNewsFeeds());
   const tasks = sources.map((feed) => collectFeed(feed));
   tasks.push(collectX(env.X_BEARER_TOKEN));
-  const results = await Promise.allSettled(tasks);
+  const [results, storedItems] = await Promise.all([
+    Promise.allSettled(tasks),
+    readStoredItems(env.SIGNAL_STORE)
+  ]);
   const rawItems = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
   const normalized = dedupe(rawItems.map((item) => normalizeItem(item, now)).filter(Boolean))
     .sort((a, b) => b.score - a.score || new Date(b.publishedAt) - new Date(a.publishedAt))
-    .slice(0, 60);
+    .slice(0, 120);
   const enriched = await enrichWithAI(normalized, env.AI);
-  const feedSuccesses = results.slice(0, sources.length).filter((result) => result.status === "fulfilled").length;
+  const restored = storedItems.map((item) => normalizeItem(item, now)).filter(Boolean);
+  const merged = dedupe(enriched.items.concat(restored))
+    .sort((a, b) => b.score - a.score || new Date(b.publishedAt) - new Date(a.publishedAt))
+    .slice(0, MAX_ARCHIVE_ITEMS);
+  const feedResults = results.slice(0, sources.length);
+  const sourceHealth = sources.map((source, index) => {
+    const result = feedResults[index];
+    const itemCount = result?.status === "fulfilled" ? result.value.length : 0;
+    return {
+      name: source.name,
+      status: result?.status === "fulfilled" ? (itemCount ? "live" : "empty") : "failed",
+      items: itemCount
+    };
+  });
+  const feedSuccesses = sourceHealth.filter((source) => source.status === "live").length;
+  const freshItems = merged.filter((item) => now - new Date(item.publishedAt).getTime() <= 24 * 36e5).length;
 
   const response = jsonResponse({
     agent: {
@@ -373,9 +444,14 @@ export async function onRequestGet(context) {
       refreshMinutes: 5,
       sourcesSucceeded: feedSuccesses,
       sourcesTotal: sources.length,
+      sourcesFailed: sourceHealth.filter((source) => source.status === "failed").map((source) => source.name),
+      sourceHealth,
+      itemsCollected: rawItems.length,
+      itemsFresh24h: freshItems,
+      persistence: env.SIGNAL_STORE ? "kv" : "edge-only",
       xConnected: Boolean(env.X_BEARER_TOKEN && results.at(-1)?.status === "fulfilled")
     },
-    items: enriched.items
+    items: merged
   });
 
   try {
@@ -383,7 +459,14 @@ export async function onRequestGet(context) {
   } catch {
     // Returning a fresh response is more important than edge cache availability.
   }
+  if (env.SIGNAL_STORE) {
+    try {
+      waitUntil(writeStoredItems(env.SIGNAL_STORE, merged, now));
+    } catch {
+      // Persistence is optional; live collection should still complete without it.
+    }
+  }
   return response;
 }
 
-export { categorize, matchPlatforms, normalizeItem, parseFeed };
+export { categorize, dedupe, matchPlatforms, normalizeItem, parseFeed };
