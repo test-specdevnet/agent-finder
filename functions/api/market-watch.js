@@ -87,6 +87,7 @@ const QUERY_PLATFORMS = [
 
 const AGENT_PATTERN = /\b(ai agents?|agentic|agent platform|agent builder|agent sdk|multi-agent|autonomous agents?|software agents?|coding agents?|voice agents?|enterprise agents?|agent workflows?|agent runtime|agentcore|copilot studio|agentforce|agentkit|agentos)\b/i;
 const MAX_ITEM_AGE_DAYS = 45;
+const CACHE_VERSION = "20260717-2";
 
 function decodeEntities(value = "") {
   return String(value)
@@ -342,7 +343,7 @@ export async function onRequestGet(context) {
   const now = Date.now();
   const bucket = Math.floor(now / 300000);
   const cacheUrl = new URL(request.url);
-  cacheUrl.search = `?bucket=${bucket}&x=${env.X_BEARER_TOKEN ? 1 : 0}`;
+  cacheUrl.search = `?v=${CACHE_VERSION}&bucket=${bucket}&x=${env.X_BEARER_TOKEN ? 1 : 0}`;
   const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
 
   try {
