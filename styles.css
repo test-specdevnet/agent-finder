@@ -1719,7 +1719,7 @@ footer p {
   z-index: 4;
   display: grid;
   justify-items: center;
-  width: 400px;
+  width: 312px;
   transform: translate(-50%, -50%);
   animation: watchBreath 4.8s ease-in-out infinite;
 }
@@ -1727,19 +1727,14 @@ footer p {
 .watch-agent-core {
   --look-x: 0px;
   --look-y: 0px;
-  --agent-x: 0px;
-  --agent-y: 0px;
-  --agent-rx: 0deg;
-  --agent-ry: 0deg;
-  --agent-rz: 0deg;
-  --shadow-x: 0px;
+  --head-x: 0px;
+  --head-y: 0px;
+  --head-rx: 0deg;
+  --head-ry: 0deg;
+  --head-rz: 0deg;
   position: relative;
-  width: 390px;
+  width: 300px;
   aspect-ratio: 1;
-  transform: perspective(760px) translate3d(var(--agent-x), var(--agent-y), 0) rotateX(var(--agent-rx)) rotateY(var(--agent-ry)) rotateZ(var(--agent-rz));
-  transform-origin: 50% 88%;
-  transition: transform 85ms linear;
-  will-change: transform;
 }
 
 .watch-agent-core::after {
@@ -1753,25 +1748,45 @@ footer p {
   border-radius: 50%;
   background: rgba(2, 3, 9, 0.5);
   filter: blur(8px);
-  transform: translateX(calc(-50% + var(--shadow-x)));
-  transition: transform 85ms linear;
+  transform: translateX(-50%);
 }
 
-.watch-agent-core > img {
-  display: block;
+.watch-agent-body,
+.watch-agent-head,
+.watch-agent-head > img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: contain;
-  filter:
-    drop-shadow(0 18px 20px rgba(0, 0, 0, 0.38))
-    drop-shadow(0 0 20px color-mix(in srgb, var(--pink) 24%, transparent));
-  transition: filter 220ms ease;
 }
 
-.watch-agent-core:hover > img {
+.watch-agent-body,
+.watch-agent-head > img {
+  display: block;
+  object-fit: contain;
+}
+
+.watch-agent-body {
+  z-index: 1;
+  clip-path: inset(51% 0 0 0);
   filter:
-    drop-shadow(0 22px 24px rgba(0, 0, 0, 0.42))
-    drop-shadow(0 0 28px color-mix(in srgb, var(--pink) 34%, transparent));
+    drop-shadow(0 18px 20px rgba(0, 0, 0, 0.38))
+    drop-shadow(0 0 16px color-mix(in srgb, var(--pink) 20%, transparent));
+}
+
+.watch-agent-head {
+  z-index: 2;
+  clip-path: inset(0 0 49% 0);
+  transform: perspective(900px) translate3d(var(--head-x), var(--head-y), 0) rotateX(var(--head-rx)) rotateY(var(--head-ry)) rotateZ(var(--head-rz));
+  transform-origin: 50% 36%;
+  transition: transform 90ms linear;
+  will-change: transform;
+}
+
+.watch-agent-head > img {
+  filter:
+    drop-shadow(0 10px 14px rgba(0, 0, 0, 0.24))
+    drop-shadow(0 0 18px color-mix(in srgb, var(--pink) 22%, transparent));
 }
 
 .watch-eye-mask {
@@ -3033,16 +3048,16 @@ dialog[open] {
   }
 
   .watch-agent-shell {
-    width: 290px;
+    width: 232px;
   }
 
   .watch-agent-core {
-    width: 278px;
+    width: 220px;
   }
 
   .watch-agent-presence {
     max-width: 200px;
-    margin-top: -15px;
+    margin-top: -10px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
