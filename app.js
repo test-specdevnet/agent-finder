@@ -117,6 +117,7 @@ let marketGlobePoints = [];
 let marketGlobePolygons = [];
 let marketGlobeResizeObserver;
 let hoveredMarketCountryId = "";
+const marketCountryLocationCache = new Map();
 
 function escapeHtml(value) {
   return String(value)
@@ -387,38 +388,151 @@ function marketPointHash(value) {
   return hash >>> 0;
 }
 
-function buildMarketGlobePoints(items) {
-  const mapped = items.map((item) => ({ item, geo: inferMarketLocation(item) })).filter((entry) => entry.geo);
-  const locationTotals = mapped.reduce((totals, entry) => {
-    totals.set(entry.geo.label, (totals.get(entry.geo.label) || 0) + 1);
-    return totals;
-  }, new Map());
-  const locationCounts = new Map();
-  return mapped.map(({ item, geo }) => {
-    const clusterSize = locationTotals.get(geo.label) || 1;
-    const locationIndex = locationCounts.get(geo.label) || 0;
-    locationCounts.set(geo.label, locationIndex + 1);
-    const hash = marketPointHash(item.id);
-    const angle = ((locationIndex * 137.508) + (hash % 41)) * (Math.PI / 180);
-    const spreadLimit = clusterSize > 60 ? 3.8 : clusterSize > 24 ? 3.1 : clusterSize > 8 ? 2.3 : 1.55;
-    const radius = locationIndex === 0 ? 0 : Math.min(spreadLimit, 0.38 + Math.sqrt(locationIndex) * 0.32);
-    const longitudeScale = Math.max(0.48, Math.cos(geo.lat * Math.PI / 180));
-    const fresh = Date.now() - new Date(item.surfacedAt).getTime() <= 24 * 36e5;
-    const baseMarkerRadius = clusterSize > 60 ? 0.11 : clusterSize > 24 ? 0.14 : clusterSize > 8 ? 0.18 : 0.25;
+function marketFeaturePolygons(feature) {
+  const geometry = feature?.geometry;
+  if (!geometry?.coordinates) return [];
+  if (geometry.type === "Polygon") return [geometry.coordinates];
+  if (geometry.type === "MultiPolygon") return geometry.coordinates;
+  return [];
+}
 
+function marketRingContains(lng, lat, ring) {
+  let inside = false;
+  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
+    const currentPoint = ring[index];
+    const previousPoint = ring[previous];
+    const crosses = (currentPoint[1] > lat) !== (previousPoint[1] > lat)
+      && lng < ((previousPoint[0] - currentPoint[0]) * (lat - currentPoint[1]))
+        / ((previousPoint[1] - currentPoint[1]) || Number.EPSILON) + currentPoint[0];
+    if (crosses) inside = !inside;
+  }
+  return inside;
+}
+
+function marketFeatureContains(feature, lng, lat) {
+  return marketFeaturePolygons(feature).some((polygon) => {
+    if (!marketRingContains(lng, lat, polygon[0])) return false;
+    return !polygon.slice(1).some((hole) => marketRingContains(lng, lat, hole));
+  });
+}
+
+function marketCountryForLocation(geo) {
+  if (!marketGlobePolygons.length) return null;
+  const cacheKey = `${Number(geo.lat).toFixed(3)}:${Number(geo.lng).toFixed(3)}`;
+  if (marketCountryLocationCache.has(cacheKey)) return marketCountryLocationCache.get(cacheKey);
+  const country = marketGlobePolygons.find((feature) => marketFeatureContains(feature, geo.lng, geo.lat)) || null;
+  marketCountryLocationCache.set(cacheKey, country);
+  return country;
+}
+
+function marketFeatureBounds(feature) {
+  const coordinates = marketFeaturePolygons(feature).flatMap((polygon) => polygon[0]);
+  if (!coordinates.length) return null;
+  return coordinates.reduce((bounds, point) => ({
+    minLng: Math.min(bounds.minLng, point[0]),
+    maxLng: Math.max(bounds.maxLng, point[0]),
+    minLat: Math.min(bounds.minLat, point[1]),
+    maxLat: Math.max(bounds.maxLat, point[1])
+  }), { minLng: Infinity, maxLng: -Infinity, minLat: Infinity, maxLat: -Infinity });
+}
+
+function marketHalton(index, base) {
+  let fraction = 1;
+  let result = 0;
+  let value = index;
+  while (value > 0) {
+    fraction /= base;
+    result += fraction * (value % base);
+    value = Math.floor(value / base);
+  }
+  return result;
+}
+
+function marketCountryPositions(entries, country) {
+  const bounds = marketFeatureBounds(country);
+  if (!bounds) return [];
+  const latRange = bounds.maxLat - bounds.minLat;
+  const lngRange = bounds.maxLng - bounds.minLng;
+  const meanLat = (bounds.minLat + bounds.maxLat) / 2;
+  const lngScale = Math.max(0.25, Math.cos(meanLat * Math.PI / 180));
+  const areaScale = Math.max(0.05, latRange * lngRange * lngScale);
+  const spacing = Math.max(0.16, Math.min(1.8, Math.sqrt(areaScale / Math.max(entries.length, 1)) * 0.31));
+  const positions = [];
+
+  entries.forEach((entry) => {
+    const seed = marketPointHash(entry.item.id) % 4093;
+    let fallback = null;
+    for (let attempt = 1; attempt <= 1200; attempt += 1) {
+      const sequence = seed + attempt * 37;
+      const lng = bounds.minLng + marketHalton(sequence, 2) * lngRange;
+      const lat = bounds.minLat + marketHalton(sequence, 3) * latRange;
+      if (!marketFeatureContains(country, lng, lat)) continue;
+      fallback ||= { lat, lng };
+      const separated = positions.every((position) => {
+        const deltaLat = position.lat - lat;
+        const deltaLng = (position.lng - lng) * lngScale;
+        return Math.hypot(deltaLat, deltaLng) >= spacing;
+      });
+      if (separated) {
+        positions.push({ lat, lng });
+        return;
+      }
+    }
+    positions.push(fallback || { lat: entry.geo.lat, lng: entry.geo.lng });
+  });
+
+  return positions;
+}
+
+function marketLocalPositions(entries) {
+  return entries.map((entry, index) => {
+    const hash = marketPointHash(entry.item.id);
+    const angle = ((index * 137.508) + (hash % 41)) * (Math.PI / 180);
+    const spreadLimit = entries.length > 24 ? 4.8 : entries.length > 8 ? 3.1 : 1.8;
+    const radius = index === 0 ? 0 : Math.min(spreadLimit, 0.46 + Math.sqrt(index) * 0.42);
+    const longitudeScale = Math.max(0.42, Math.cos(entry.geo.lat * Math.PI / 180));
     return {
-      ...geo,
-      category: item.category,
-      items: [item],
-      latest: item,
-      count: 1,
-      fresh,
-      markerRadius: baseMarkerRadius + (fresh ? 0.05 : 0),
-      lat: geo.lat + Math.sin(angle) * radius,
-      lng: geo.lng + Math.cos(angle) * radius / longitudeScale,
-      color: marketCategoryColor(item.category)
+      lat: entry.geo.lat + Math.sin(angle) * radius,
+      lng: entry.geo.lng + Math.cos(angle) * radius / longitudeScale
     };
   });
+}
+
+function buildMarketGlobePoints(items) {
+  const mapped = items
+    .map((item) => ({ item, geo: inferMarketLocation(item) }))
+    .filter((entry) => entry.geo)
+    .map((entry) => ({ ...entry, country: marketCountryForLocation(entry.geo) }));
+  const groups = new Map();
+  mapped.forEach((entry) => {
+    const key = entry.country ? marketCountryId(entry.country) : entry.geo.label;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(entry);
+  });
+
+  const points = [];
+  groups.forEach((entries) => {
+    entries.sort((a, b) => marketPointHash(a.item.id) - marketPointHash(b.item.id));
+    const country = entries[0].country;
+    const positions = country ? marketCountryPositions(entries, country) : marketLocalPositions(entries);
+    entries.forEach(({ item, geo }, index) => {
+      const fresh = Date.now() - new Date(item.surfacedAt).getTime() <= 24 * 36e5;
+      points.push({
+        ...geo,
+        country: country ? marketCountryName(country) : geo.label,
+        category: item.category,
+        items: [item],
+        latest: item,
+        count: 1,
+        fresh,
+        markerRadius: 0.24 + (fresh ? 0.05 : 0),
+        lat: positions[index].lat,
+        lng: positions[index].lng,
+        color: marketCategoryColor(item.category)
+      });
+    });
+  });
+  return points;
 }
 
 function normalizeMarketClientItem(item, index, seed = false) {
@@ -524,7 +638,7 @@ function renderGlobeInspector(point) {
 }
 
 function marketPointLabel(point) {
-  return `<div style="max-width:260px;padding:8px 10px;color:#fbfbff;background:rgba(7,8,16,.92);border:1px solid rgba(255,255,255,.18);border-radius:5px;font:600 11px/1.4 Inter,system-ui,sans-serif"><strong style="display:block;color:${escapeHtml(point.color)}">${escapeHtml(point.label)}</strong><span>${escapeHtml(point.latest.title)}</span><small style="display:block;margin-top:4px;opacity:.65">${escapeHtml(point.latest.source)} / ${formatRelativeTime(point.latest.surfacedAt)}</small></div>`;
+  return `<div style="max-width:260px;padding:8px 10px;color:#fbfbff;background:rgba(7,8,16,.92);border:1px solid rgba(255,255,255,.18);border-radius:5px;font:600 11px/1.4 Inter,system-ui,sans-serif"><strong style="display:block;color:${escapeHtml(point.color)}">${escapeHtml(point.country)}</strong><span>${escapeHtml(point.latest.title)}</span><small style="display:block;margin-top:4px;opacity:.65">${escapeHtml(point.label)} / ${escapeHtml(point.latest.source)} / ${formatRelativeTime(point.latest.surfacedAt)}</small></div>`;
 }
 
 function marketCountryId(country) {
@@ -637,11 +751,10 @@ function focusMarketRegion(regionKey, duration = 900) {
   els.globeViewLabel.textContent = view.label;
 }
 
-function focusMarketPoint(point) {
-  if (!point || !marketGlobe) return;
-  const altitude = window.innerWidth <= 680 ? 1.65 : 1.25;
-  marketGlobe.pointOfView({ lat: point.lat, lng: point.lng, altitude }, 850);
+function selectMarketPoint(point) {
+  if (!point) return;
   renderGlobeInspector(point);
+  els.marketGlobeCanvas.dataset.selectedPoint = point.latest.id;
 }
 
 async function setupMarketGlobe() {
@@ -655,19 +768,22 @@ async function setupMarketGlobe() {
     if (!response.ok) throw new Error("World boundaries unavailable");
     const world = await response.json();
     marketGlobePolygons = Array.isArray(world.features) ? world.features : [];
+    marketCountryLocationCache.clear();
     marketGlobe = window.Globe({ waitForGlobeReady: true, animateIn: !window.matchMedia("(prefers-reduced-motion: reduce)").matches })(els.marketGlobeCanvas)
       .backgroundColor("rgba(0,0,0,0)")
       .showAtmosphere(true)
       .showGraticules(true)
       .polygonsData(marketGlobePolygons)
+      .polygonAltitude(0.001)
       .polygonsTransitionDuration(180)
       .polygonLabel(marketCountryLabel)
       .pointLat("lat")
       .pointLng("lng")
       .pointColor("color")
       .pointRadius("markerRadius")
-      .pointAltitude(0.002)
-      .pointResolution(12)
+      .pointAltitude(0.004)
+      .pointResolution(16)
+      .pointsTransitionDuration(120)
       .pointsMerge(false)
       .pointLabel(marketPointLabel)
       .ringLat("lat")
@@ -676,8 +792,12 @@ async function setupMarketGlobe() {
       .ringMaxRadius(1.25)
       .ringPropagationSpeed(1.05)
       .ringRepeatPeriod(1550)
-      .onPointClick(focusMarketPoint)
-      .onPointHover((point) => { els.marketGlobeCanvas.style.cursor = point ? "pointer" : "grab"; })
+      .onPointClick(selectMarketPoint)
+      .onPointHover((point) => {
+        els.marketGlobeCanvas.style.cursor = point ? "pointer" : "grab";
+        els.marketGlobeCanvas.dataset.hoveredPoint = point?.latest?.id || "";
+        if (point) renderGlobeInspector(point);
+      })
       .onPolygonHover((country) => {
         const nextCountryId = country ? marketCountryId(country) : "";
         if (nextCountryId === hoveredMarketCountryId) return;
@@ -693,8 +813,7 @@ async function setupMarketGlobe() {
     const controls = marketGlobe.controls();
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.autoRotate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    controls.autoRotateSpeed = 0.34;
+    controls.autoRotate = false;
     controls.minDistance = 135;
     controls.maxDistance = 520;
 
