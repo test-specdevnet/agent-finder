@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { dedupe, globalNewsSources, normalizeItem, parseFeed, parseGdeltArticles, regionalNewsSources, selectDiverseItems, sourceCountryGeo } from "../functions/api/market-watch.js";
+import { activeNewsSources, dedupe, globalNewsSources, normalizeItem, parseFeed, parseGdeltArticles, regionalNewsSources, selectDiverseItems, sourceCountryGeo } from "../functions/api/market-watch.js";
 
 test("platform-owned feeds carry their platform into parsed items", () => {
   const xml = `
@@ -136,7 +136,7 @@ test("global news discovery uses one fresh, high-recall GDELT query", () => {
   assert.equal(globalNewsSources().length, 1);
   assert.equal(source.kind, "gdelt");
   assert.ok(source.url.startsWith("https://api.gdeltproject.org/api/v2/doc/doc?"));
-  assert.ok(source.url.includes("maxrecords=250"));
+  assert.ok(source.url.includes("maxrecords=150"));
   assert.ok(source.url.includes("timespan=24h"));
 });
 
@@ -162,6 +162,14 @@ test("regional discovery covers every market region without private APIs", () =>
   assert.equal(sources.length, 14);
   assert.ok(sources.every((source) => source.url.startsWith("https://news.google.com/rss/search?")));
   assert.deepEqual([...regions].sort(), ["asia-pacific", "europe", "latin-america", "middle-east-africa", "north-america"]);
+});
+
+test("each sweep stays below the Worker external subrequest budget", () => {
+  const sources = activeNewsSources(12345);
+  const externalSources = sources.filter((source) => source.kind !== "curated");
+
+  assert.ok(externalSources.length <= 30);
+  assert.equal(sources.filter((source) => source.name.endsWith("Agent Market Search")).length, 14);
 });
 
 test("multilingual agent coverage is retained and deduped safely", () => {

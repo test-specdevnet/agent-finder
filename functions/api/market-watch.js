@@ -205,8 +205,19 @@ const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260718-15";
+const CACHE_VERSION = "20260718-16";
 const STORE_KEY = "signal-scout:archive:v1";
+const CORE_FEED_NAMES = new Set([
+  "OpenAI",
+  "Cloudflare Blog",
+  "AWS Machine Learning Blog",
+  "Microsoft Cloud Blog",
+  "Salesforce News",
+  "TechCrunch AI",
+  "VentureBeat AI",
+  "n8n Blog",
+  "Hugging Face Blog"
+]);
 
 function decodeEntities(value = "") {
   return String(value)
@@ -244,7 +255,8 @@ function readLink(block) {
 }
 
 function parseFeed(xml, feed) {
-  const itemBlocks = String(xml).slice(0, MAX_FEED_CHARS).match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)>/gi) || [];
+  const itemBlocks = (String(xml).slice(0, MAX_FEED_CHARS).match(/<(?:item|entry)(?:\s[^>]*)?>[\s\S]*?<\/(?:item|entry)>/gi) || [])
+    .slice(0, Number(feed.maxItems || MAX_SOURCE_ITEMS));
   return itemBlocks.map((block) => {
     const sourceMatch = block.match(/<source(?:\s[^>]*)?>([\s\S]*?)<\/source>/i);
     const title = cleanText(readTag(block, ["title"]));
@@ -487,6 +499,7 @@ function regionalNewsSources() {
       url: `https://news.google.com/rss/search?${params}`,
       weight: 7,
       timeoutMs: 6500,
+      maxItems: 18,
       geo: geo ? { ...geo, role: "Regional search", confidence: "search locale" } : null
     };
   });
@@ -519,7 +532,7 @@ function globalNewsSources() {
   const params = new URLSearchParams({
     query: '("AI agent" OR agentic OR "agent platform" OR "autonomous agent" OR "digital worker")',
     mode: "ArtList",
-    maxrecords: "250",
+    maxrecords: "150",
     format: "json",
     sort: "DateDesc",
     timespan: "24h"
@@ -531,6 +544,16 @@ function globalNewsSources() {
     kind: "gdelt",
     timeoutMs: 10000
   }];
+}
+
+function activeNewsSources(bucket = 0) {
+  const eligibleFeeds = FEEDS.filter((feed) => !feed.release);
+  const coreFeeds = eligibleFeeds.filter((feed) => CORE_FEED_NAMES.has(feed.name));
+  const rotatingFeeds = eligibleFeeds.filter((feed) => !CORE_FEED_NAMES.has(feed.name));
+  const rotationSize = Math.min(5, rotatingFeeds.length);
+  const rotationStart = rotatingFeeds.length ? (bucket * rotationSize) % rotatingFeeds.length : 0;
+  const activeRotatingFeeds = Array.from({ length: rotationSize }, (_, index) => rotatingFeeds[(rotationStart + index) % rotatingFeeds.length]);
+  return coreFeeds.concat(activeRotatingFeeds, globalNewsSources(), regionalNewsSources(), CURATED_REGIONAL_SOURCES);
 }
 
 async function collectFeed(feed) {
@@ -638,7 +661,7 @@ export async function onRequestGet(context) {
     // Cache API is unavailable in some local Pages emulators.
   }
 
-  const sources = FEEDS.concat(globalNewsSources(), regionalNewsSources(), CURATED_REGIONAL_SOURCES).filter((feed) => !feed.release);
+  const sources = activeNewsSources(bucket);
   const tasks = sources.map((source) => {
     if (source.kind === "gdelt") return collectGdelt(source);
     if (source.kind === "curated") return Promise.resolve(source.items || []);
@@ -709,4 +732,4 @@ export async function onRequestGet(context) {
   return response;
 }
 
-export { categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, regionalNewsSources, selectDiverseItems, sourceCountryGeo };
+export { activeNewsSources, categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, regionalNewsSources, selectDiverseItems, sourceCountryGeo };

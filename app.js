@@ -545,13 +545,27 @@ function useMarketSeed() {
 
 function storeMarketPayload(payload) {
   try {
+    const previous = JSON.parse(localStorage.getItem(MARKET_CACHE_KEY) || "null");
+    const combined = payload.items.concat(Array.isArray(previous?.items) ? previous.items : []);
+    const seen = new Set();
+    const items = combined
+      .filter((item) => {
+        const key = String(item.id || item.url || `${item.title}|${item.source}`);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .sort((a, b) => new Date(b.surfacedAt || b.publishedAt) - new Date(a.surfacedAt || a.publishedAt))
+      .slice(0, 600);
     localStorage.setItem(MARKET_CACHE_KEY, JSON.stringify({
       cachedAt: new Date().toISOString(),
       agent: payload.agent || {},
-      items: payload.items.slice(0, 600)
+      items
     }));
+    return items;
   } catch {
     // A live response remains usable when browser storage is unavailable.
+    return payload.items;
   }
 }
 
@@ -984,8 +998,8 @@ async function loadMarketWatch(options = {}) {
     if (!response.ok) throw new Error(`Market feed returned ${response.status}`);
     const payload = await response.json();
     if (!Array.isArray(payload.items) || payload.items.length === 0) throw new Error("Market feed is empty");
-    storeMarketPayload(payload);
-    state.market.items = payload.items.map((item, index) => normalizeMarketClientItem(item, index));
+    const cachedItems = storeMarketPayload(payload);
+    state.market.items = cachedItems.map((item, index) => normalizeMarketClientItem(item, index));
     state.market.agent = payload.agent || {};
     state.market.fallback = false;
     renderMarketWatch();
