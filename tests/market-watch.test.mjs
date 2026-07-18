@@ -130,6 +130,20 @@ test("reported signal geography is normalized for the market globe", () => {
   });
 });
 
+test("new discoveries get one 24-hour surfacing clock independent of publication time", () => {
+  const now = Date.parse("2026-07-18T13:00:00Z");
+  const item = normalizeItem({
+    title: "Agentic AI platform expands regional deployment",
+    description: "The AI agent platform added production orchestration.",
+    url: "https://example.com/agent-platform-expansion",
+    publishedAt: "2026-07-15T12:00:00Z"
+  }, now, 7);
+  const restored = normalizeItem({ ...item, surfacedAt: item.surfacedAt }, now + 2 * 36e5);
+
+  assert.equal(item.surfacedAt, "2026-07-18T13:00:00.000Z");
+  assert.equal(restored.surfacedAt, item.surfacedAt);
+});
+
 test("global news discovery uses one fresh, high-recall GDELT query", () => {
   const [source] = globalNewsSources();
 

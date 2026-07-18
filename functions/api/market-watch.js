@@ -201,12 +201,13 @@ const FEEDS = [
 
 const AGENT_PATTERN = /(?:\b(?:ai agents?|agentic|agent platform|agent builder|agent sdk|multi-agent|autonomous agents?|autonomous ai|software agents?|coding agents?|voice agents?|enterprise agents?|agent workflows?|agent runtime|digital workers?|ai copilots?|agentic enterprise|agentic commerce|agentcore|copilot studio|agentforce|agentkit|agentos|ki-agent(?:en)?|agentische ki|agents? ia|ia agentique|ia ag[eê]ntica|agentes? de ia|ia ag[eé]ntica)\b|AIエージェント|自律型AI|AI 에이전트|에이전틱 AI|وكيل الذكاء الاصطناعي)/i;
 const MAX_ITEM_AGE_DAYS = 90;
+const MAX_DISCOVERY_AGE_DAYS = 7;
 const MAX_FEED_CHARS = 2_000_000;
 const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260718-16";
+const CACHE_VERSION = "20260718-17";
 const STORE_KEY = "signal-scout:archive:v1";
 const CORE_FEED_NAMES = new Set([
   "OpenAI",
@@ -332,7 +333,7 @@ function isRepositoryChurn(raw = {}) {
     || /^(?:chore|fix|feat|refactor|build|ci|docs|test)(?:\(.+?\))?:/i.test(title);
 }
 
-function normalizeItem(raw, now = Date.now()) {
+function normalizeItem(raw, now = Date.now(), maxAgeDays = MAX_ITEM_AGE_DAYS) {
   if (isRepositoryChurn(raw)) return null;
   const title = cleanText(raw.title);
   const description = cleanText(raw.description || raw.summary).slice(0, 420);
@@ -343,7 +344,7 @@ function normalizeItem(raw, now = Date.now()) {
 
   const publishedAt = normalizeDate(raw.publishedAt) || new Date(now).toISOString();
   const ageHours = Math.max(0, (now - new Date(publishedAt).getTime()) / 36e5);
-  if (ageHours > MAX_ITEM_AGE_DAYS * 24) return null;
+  if (ageHours > maxAgeDays * 24) return null;
 
   const category = raw.category || categorize(combined);
   const recencyScore = Math.max(0, 42 - ageHours / 6);
@@ -368,7 +369,7 @@ function normalizeItem(raw, now = Date.now()) {
     url: raw.url,
     source: cleanText(raw.source) || "Market source",
     publishedAt,
-    surfacedAt: publishedAt,
+    surfacedAt: normalizeDate(raw.surfacedAt) || new Date(now).toISOString(),
     category,
     platforms,
     signal: raw.signal || signalLabel(category, combined),
@@ -649,12 +650,26 @@ export async function onRequestGet(context) {
   const cacheUrl = new URL(request.url);
   cacheUrl.search = `?v=${CACHE_VERSION}&bucket=${bucket}&x=${env.X_BEARER_TOKEN ? 1 : 0}`;
   const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
+  const archiveUrl = new URL(request.url);
+  archiveUrl.search = `?v=${CACHE_VERSION}&archive=1`;
+  const archiveKey = new Request(archiveUrl.toString(), { method: "GET" });
 
   try {
     const cached = await caches.default.match(cacheKey);
     if (cached) return cached;
   } catch {
     // Cache API is unavailable in some local Pages emulators.
+  }
+
+  let cachedArchiveItems = [];
+  try {
+    const cachedArchive = await caches.default.match(archiveKey);
+    if (cachedArchive) {
+      const archivePayload = await cachedArchive.json();
+      cachedArchiveItems = Array.isArray(archivePayload?.items) ? archivePayload.items : [];
+    }
+  } catch {
+    // The live sweep can rebuild the rolling archive when edge cache is unavailable.
   }
 
   const sources = activeNewsSources(bucket);
@@ -670,12 +685,12 @@ export async function onRequestGet(context) {
   ]);
   const rawItems = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
   const normalized = selectDiverseItems(
-    dedupe(rawItems.map((item) => normalizeItem(item, now)).filter(Boolean))
+    dedupe(rawItems.map((item) => normalizeItem(item, now, MAX_DISCOVERY_AGE_DAYS)).filter(Boolean))
       .sort((a, b) => b.score - a.score || new Date(b.publishedAt) - new Date(a.publishedAt)),
     MAX_CURRENT_ITEMS
   );
   const enriched = await enrichWithAI(normalized, env.AI);
-  const restored = storedItems.map((item) => normalizeItem(item, now)).filter(Boolean);
+  const restored = storedItems.concat(cachedArchiveItems).map((item) => normalizeItem(item, now)).filter(Boolean);
   const merged = dedupe(enriched.items.concat(restored))
     .sort((a, b) => b.score - a.score || new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MAX_ARCHIVE_ITEMS);
@@ -691,7 +706,7 @@ export async function onRequestGet(context) {
   });
   const feedSuccesses = sourceHealth.filter((source) => source.status === "live").length;
   const globalIndexHealthy = sourceHealth.some((source) => source.name === "GDELT Global News Index" && source.status === "live");
-  const freshItems = merged.filter((item) => now - new Date(item.publishedAt).getTime() <= 24 * 36e5).length;
+  const freshItems = merged.filter((item) => now - new Date(item.surfacedAt).getTime() <= 24 * 36e5).length;
 
   const response = jsonResponse({
     agent: {
@@ -715,6 +730,15 @@ export async function onRequestGet(context) {
 
   try {
     if (freshItems >= 10 || globalIndexHealthy) waitUntil(caches.default.put(cacheKey, response.clone()));
+    if (merged.length) {
+      const archiveResponse = new Response(JSON.stringify({ items: merged }), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "public, max-age=86400"
+        }
+      });
+      waitUntil(caches.default.put(archiveKey, archiveResponse));
+    }
   } catch {
     // Returning a fresh response is more important than edge cache availability.
   }
