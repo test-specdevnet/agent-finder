@@ -83,8 +83,25 @@ const REGIONAL_FEEDS = [
   { name: "Techpoint Africa", url: "https://techpoint.africa/feed/", weight: 8, geo: { label: "Lagos, Nigeria", lat: 6.524, lng: 3.379, region: "middle-east-africa", role: "Regional publisher", confidence: "source" } },
   { name: "Wamda Middle East", url: "https://www.wamda.com/feed", weight: 8, geo: { label: "Dubai, United Arab Emirates", lat: 25.205, lng: 55.271, region: "middle-east-africa", role: "Regional publisher", confidence: "source" } },
   { name: "LatamList", url: "https://latamlist.com/feed/", weight: 8, geo: { label: "Latin America", lat: -15, lng: -60, region: "latin-america", role: "Regional publisher", confidence: "source", spread: 8 } },
+  { name: "LatamList Agent Search", url: "https://latamlist.com/?s=AI+agent&feed=rss2", weight: 8, geo: { label: "Latin America", lat: -15, lng: -60, region: "latin-america", role: "Regional publisher", confidence: "source", spread: 8 } },
+  { name: "Nearshore Americas", url: "https://nearshoreamericas.com/feed/", weight: 8, geo: { label: "Latin America", lat: -15, lng: -60, region: "latin-america", role: "Regional publisher", confidence: "source", spread: 8 } },
+  { name: "Nearshore Americas Agentic Search", url: "https://nearshoreamericas.com/?s=agentic&feed=rss2", weight: 8, geo: { label: "Latin America", lat: -15, lng: -60, region: "latin-america", role: "Regional publisher", confidence: "source", spread: 8 } },
   { name: "Rest of World", url: "https://restofworld.org/feed/latest/", weight: 7 }
 ];
+
+const CURATED_REGIONAL_SOURCES = [{
+  name: "IDB Latin America Agent Brief",
+  kind: "curated",
+  items: [{
+    title: "From AI Assistants to AI Agents: A New Operational Layer for Digital Government",
+    description: "The IDB examines agentic AI governance, interoperability, and institutional capacity across Latin America and the Caribbean.",
+    url: "https://www.iadb.org/en/blog/modernization-state/public-administration/ai-assistants-ai-agents-new-operational-layer-digital-government",
+    source: "Inter-American Development Bank",
+    publishedAt: "2026-06-22T12:00:00Z",
+    sourceWeight: 9,
+    geo: { label: "Latin America and Caribbean", lat: -15, lng: -60, region: "latin-america", role: "Affected market", confidence: "source", spread: 8 }
+  }]
+}];
 
 // Country centers keep GDELT's publisher geography useful without claiming city-level precision.
 const SOURCE_COUNTRY_GEO = {
@@ -172,7 +189,7 @@ const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260717-10";
+const CACHE_VERSION = "20260717-11";
 const STORE_KEY = "signal-scout:archive:v1";
 
 function decodeEntities(value = "") {
@@ -564,8 +581,12 @@ export async function onRequestGet(context) {
     // Cache API is unavailable in some local Pages emulators.
   }
 
-  const sources = FEEDS.concat(globalNewsSources()).filter((feed) => !feed.release);
-  const tasks = sources.map((source) => source.kind === "gdelt" ? collectGdelt(source) : collectFeed(source));
+  const sources = FEEDS.concat(globalNewsSources(), CURATED_REGIONAL_SOURCES).filter((feed) => !feed.release);
+  const tasks = sources.map((source) => {
+    if (source.kind === "gdelt") return collectGdelt(source);
+    if (source.kind === "curated") return Promise.resolve(source.items || []);
+    return collectFeed(source);
+  });
   tasks.push(collectX(env.X_BEARER_TOKEN));
   const [results, storedItems] = await Promise.all([
     Promise.allSettled(tasks),
