@@ -10,8 +10,8 @@ The app is dependency-free and deploys as a static site from the repository root
 - Cloud, enterprise, developer, automation, voice/CX, and on-chain ecosystems.
 - Company identity, specialties, builder mode, deployment, products, pricing, and official links per profile.
 - Notable agents and templates nested inside their parent platform instead of a separate agent directory.
-- Live Market Watch with a 24-hour thought stream and a spinnable 3D signal atlas.
-- One brand-colored map dot per geographic insight, regional camera presets, source inspection, zoom controls, and a complete list fallback.
+- Live Market Watch with a strict rolling 24-hour thought stream and 3D signal atlas.
+- One animated, brand-colored bar per geographic insight, clickable country focus, regional camera presets, source inspection, zoom controls, and a complete list fallback.
 - Signal Scout, a Pages Function news agent that matches incoming coverage against the 64 tracked platform names, deduplicates, categorizes, and ranks each item.
 - MIT AI Agent Index, AI Agents List, Artificial Analysis, and cookie.fun as distinct research and discovery signals.
 - Optional local Data Steward mode for prioritizing opaque pricing and incomplete platform records.
@@ -25,10 +25,10 @@ Model and coding-agent benchmarks remain in the source ledger so model capabilit
 ## Data Structure
 
 - `data.js` contains the source catalog and platform records.
-- `market-data.js` provides a verified browser fallback while the live feed is unavailable.
+- `market-data.js` provides verified archive context while the first live sweep loads.
 - `app.js` handles filtering, requirement matching, comparison, profiles, source views, geographic signal inference, and Data Steward rules.
-- `functions/api/market-watch.js` collects 38 direct official/news feeds plus seven compact platform searches at `/api/market-watch`, balances coverage across sources and platforms, reports adapter health, and caches sweeps for five minutes at the edge.
-- `.github/workflows/signal-scout.yml` wakes the collector every ten minutes even when nobody has AgentFinder open.
+- `functions/api/market-watch.js` combines direct official/news feeds, a global 24-hour index, and 14 multilingual regional searches at `/api/market-watch`, balances coverage across sources and platforms, reports adapter health, and caches healthy sweeps for five minutes at the edge.
+- `.github/workflows/signal-scout.yml` wakes the collector every five minutes even when nobody has AgentFinder open.
 - `vendor/globe.gl.min.js` is a pinned Globe.GL 2.46.1 build used for the Three.js market globe.
 - `assets/world-countries.geojson` contains Natural Earth 1:110m country boundaries.
 - Source facts were checked on July 16, 2026.
@@ -43,11 +43,13 @@ Use these settings:
 - Build command: leave blank
 - Build output directory: `/`
 
-Market Watch works immediately with deterministic matching and classification. For AI-assisted summaries and classification, add a Workers AI binding named `AI` to the Pages project. To include X recent search, add `X_BEARER_TOKEN` as an encrypted Pages secret. The X token is used only inside the Pages Function.
+Market Watch works immediately with public-source discovery plus deterministic matching and classification. A Workers AI binding named `AI` remains optional for tighter summaries and classification.
 
 For a persistent rolling archive, create a Workers KV namespace and bind it to the Pages project as `SIGNAL_STORE`. Signal Scout continues to run without this binding, but its history remains edge-only and may be evicted. With KV attached, every scheduled sweep merges newly discovered items into a 60-day archive.
 
-Signal Scout polls its same-origin endpoint every five minutes while the app is open. The GitHub schedule performs an independent sweep every ten minutes. X uses the supported recent-search API; other coverage comes from publisher feeds, official project release feeds, and grouped news searches keyed to the tracked platform directory.
+Signal Scout polls its same-origin endpoint every five minutes while the app is open. The GitHub schedule performs an independent sweep every five minutes. Coverage comes from publisher feeds, a 24-hour global news index, and localized searches across all five market regions.
+
+Only signals surfaced within the last 24 hours appear as bars on the globe. Older verified records remain available in List view until archive retention removes them; they never count toward the live 3D market view.
 
 The globe uses reported geography when an adapter supplies it, then explicit affected-market language, then a labeled platform-origin inference. Nearby dots are gently spread around a shared location so every insight remains clickable. Signals without a reliable location stay in List view instead of being assigned an invented coordinate.
 

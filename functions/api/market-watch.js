@@ -198,14 +198,14 @@ const FEEDS = [
   { name: "Olas Open Autonomy Releases", url: "https://github.com/valory-xyz/open-autonomy/releases.atom", weight: 8, platforms: ["Olas"], release: true }
 ];
 
-const AGENT_PATTERN = /\b(ai agents?|agentic|agent platform|agent builder|agent sdk|multi-agent|autonomous agents?|autonomous ai|software agents?|coding agents?|voice agents?|enterprise agents?|agent workflows?|agent runtime|digital workers?|ai copilots?|agentic enterprise|agentic commerce|agentcore|copilot studio|agentforce|agentkit|agentos)\b/i;
+const AGENT_PATTERN = /(?:\b(?:ai agents?|agentic|agent platform|agent builder|agent sdk|multi-agent|autonomous agents?|autonomous ai|software agents?|coding agents?|voice agents?|enterprise agents?|agent workflows?|agent runtime|digital workers?|ai copilots?|agentic enterprise|agentic commerce|agentcore|copilot studio|agentforce|agentkit|agentos|ki-agent(?:en)?|agentische ki|agents? ia|ia agentique|ia ag[eê]ntica|agentes? de ia|ia ag[eé]ntica)\b|AIエージェント|自律型AI|AI 에이전트|에이전틱 AI|وكيل الذكاء الاصطناعي)/i;
 const MAX_ITEM_AGE_DAYS = 90;
 const MAX_FEED_CHARS = 2_000_000;
 const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260717-13";
+const CACHE_VERSION = "20260718-15";
 const STORE_KEY = "signal-scout:archive:v1";
 
 function decodeEntities(value = "") {
@@ -369,7 +369,7 @@ function dedupe(items) {
   const seenTitles = new Set();
   const seenUrls = new Set();
   return items.filter((item) => {
-    const titleKey = item.title.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    const titleKey = item.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
     const urlKey = item.url.split("?")[0].replace(/\/$/, "");
     if (seenTitles.has(titleKey) || seenUrls.has(urlKey)) return false;
     seenTitles.add(titleKey);
@@ -455,6 +455,43 @@ function sourceCountryGeo(country) {
   };
 }
 
+const REGIONAL_SEARCH_LOCALES = [
+  { country: "Canada", language: "en-CA", edition: "CA:en", query: '("AI agent" OR "agentic AI" OR "agent platform") when:1d' },
+  { country: "United Kingdom", language: "en-GB", edition: "GB:en", query: '("AI agent" OR "agentic AI" OR "agent platform") when:1d' },
+  { country: "Germany", language: "de", edition: "DE:de", query: '("KI-Agent" OR "KI Agenten" OR "agentische KI" OR "AI agent") when:1d' },
+  { country: "France", language: "fr", edition: "FR:fr", query: '("agent IA" OR "IA agentique" OR "AI agent") when:1d' },
+  { country: "India", language: "en-IN", edition: "IN:en", query: '("AI agent" OR "agentic AI" OR "agent platform") when:1d' },
+  { country: "Singapore", language: "en-SG", edition: "SG:en", query: '("AI agent" OR "agentic AI" OR "agent platform") when:1d' },
+  { country: "Japan", language: "ja", edition: "JP:ja", query: '("AIエージェント" OR "自律型AI" OR "AI agent") when:1d' },
+  { country: "Australia", language: "en-AU", edition: "AU:en", query: '("AI agent" OR "agentic AI" OR "agent platform") when:1d' },
+  { country: "Hong Kong", language: "en-HK", edition: "HK:en", query: '("AI agent" OR "agentic AI" OR "agent platform") when:1d' },
+  { country: "Brazil", language: "pt-BR", edition: "BR:pt-419", query: '("agente de IA" OR "agentes de IA" OR "IA agêntica" OR "AI agent") when:1d' },
+  { country: "Mexico", language: "es-419", edition: "MX:es-419", query: '("agente de IA" OR "agentes de IA" OR "IA agéntica" OR "AI agent") when:1d' },
+  { country: "Nigeria", language: "en-NG", edition: "NG:en", query: '("AI agent" OR "agentic AI" OR "agent platform") when:1d' },
+  { country: "South Africa", language: "en-ZA", edition: "ZA:en", query: '("AI agent" OR "agentic AI" OR "agent platform") when:1d' },
+  { country: "United Arab Emirates", language: "en-AE", edition: "AE:en", query: '("AI agent" OR "agentic AI" OR "agent platform") when:1d' }
+];
+
+function regionalNewsSources() {
+  return REGIONAL_SEARCH_LOCALES.map((locale) => {
+    const countryCode = locale.edition.split(":")[0];
+    const params = new URLSearchParams({
+      q: locale.query,
+      hl: locale.language,
+      gl: countryCode,
+      ceid: locale.edition
+    });
+    const geo = sourceCountryGeo(locale.country);
+    return {
+      name: `${locale.country} Agent Market Search`,
+      url: `https://news.google.com/rss/search?${params}`,
+      weight: 7,
+      timeoutMs: 6500,
+      geo: geo ? { ...geo, role: "Regional search", confidence: "search locale" } : null
+    };
+  });
+}
+
 function parseGdeltArticles(payload, source = {}) {
   const articles = Array.isArray(payload?.articles) ? payload.articles : [];
   return articles.map((article) => {
@@ -482,17 +519,17 @@ function globalNewsSources() {
   const params = new URLSearchParams({
     query: '("AI agent" OR agentic OR "agent platform" OR "autonomous agent" OR "digital worker")',
     mode: "ArtList",
-    maxrecords: "100",
+    maxrecords: "250",
     format: "json",
     sort: "DateDesc",
-    timespan: "7d"
+    timespan: "24h"
   });
   return [{
     name: "GDELT Global News Index",
     url: `https://api.gdeltproject.org/api/v2/doc/doc?${params}`,
     weight: 7,
     kind: "gdelt",
-    timeoutMs: 20000
+    timeoutMs: 10000
   }];
 }
 
@@ -508,21 +545,24 @@ async function collectGdelt(source) {
 
 async function collectX(token) {
   if (!token) return [];
-  const query = '("AI agent" OR agentic) (OpenAI OR Agentforce OR AgentCore OR LangChain OR CrewAI OR n8n OR Voiceflow OR Botpress) lang:en -is:retweet';
+  const query = '("AI agent" OR "agentic AI" OR agentic OR "agent platform" OR "autonomous agent") -is:retweet';
   const params = new URLSearchParams({
     query,
-    max_results: "25",
-    "tweet.fields": "created_at,public_metrics,author_id",
-    expansions: "author_id",
-    "user.fields": "name,username"
+    max_results: "100",
+    "tweet.fields": "created_at,public_metrics,author_id,geo",
+    expansions: "author_id,geo.place_id",
+    "user.fields": "name,username",
+    "place.fields": "country,country_code,geo,name,place_type"
   });
   const payload = JSON.parse(await fetchText(`https://api.x.com/2/tweets/search/recent?${params}`, {
     Authorization: `Bearer ${token}`,
     Accept: "application/json"
   }));
   const users = new Map((payload.includes?.users || []).map((user) => [user.id, user]));
+  const places = new Map((payload.includes?.places || []).map((place) => [place.id, place]));
   return (payload.data || []).map((post) => {
     const author = users.get(post.author_id);
+    const place = places.get(post.geo?.place_id);
     const metrics = post.public_metrics || {};
     return {
       id: `x-${post.id}`,
@@ -532,6 +572,7 @@ async function collectX(token) {
       source: author?.name ? `${author.name} on X` : "X",
       publishedAt: post.created_at,
       sourceWeight: 5,
+      geo: sourceCountryGeo(place?.country),
       engagement: Number(metrics.like_count || 0) + Number(metrics.retweet_count || 0) * 2
     };
   });
@@ -597,7 +638,7 @@ export async function onRequestGet(context) {
     // Cache API is unavailable in some local Pages emulators.
   }
 
-  const sources = FEEDS.concat(globalNewsSources(), CURATED_REGIONAL_SOURCES).filter((feed) => !feed.release);
+  const sources = FEEDS.concat(globalNewsSources(), regionalNewsSources(), CURATED_REGIONAL_SOURCES).filter((feed) => !feed.release);
   const tasks = sources.map((source) => {
     if (source.kind === "gdelt") return collectGdelt(source);
     if (source.kind === "curated") return Promise.resolve(source.items || []);
@@ -654,7 +695,7 @@ export async function onRequestGet(context) {
   });
 
   try {
-    if (globalIndexHealthy) waitUntil(caches.default.put(cacheKey, response.clone()));
+    if (freshItems >= 10 || globalIndexHealthy) waitUntil(caches.default.put(cacheKey, response.clone()));
   } catch {
     // Returning a fresh response is more important than edge cache availability.
   }
@@ -668,4 +709,4 @@ export async function onRequestGet(context) {
   return response;
 }
 
-export { categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, selectDiverseItems, sourceCountryGeo };
+export { categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, regionalNewsSources, selectDiverseItems, sourceCountryGeo };

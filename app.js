@@ -61,7 +61,7 @@ const els = {
   marketStatusDot: document.querySelector("#marketStatusDot"),
   marketStatusLabel: document.querySelector("#marketStatusLabel"),
   marketSourceCount: document.querySelector("#marketSourceCount"),
-  marketXStatus: document.querySelector("#marketXStatus"),
+  marketRegionStatus: document.querySelector("#marketRegionStatus"),
   marketRefreshTime: document.querySelector("#marketRefreshTime"),
   refreshMarket: document.querySelector("#refreshMarket"),
   thoughtStage: document.querySelector("#thoughtStage"),
@@ -116,8 +116,13 @@ let marketGlobe;
 let marketGlobePoints = [];
 let marketGlobePolygons = [];
 let marketGlobeResizeObserver;
+let marketGlobePulseFrame;
+let marketGlobeBarMeshes = [];
+let marketGlobeMeshSyncAt = 0;
 let hoveredMarketCountryId = "";
+let selectedMarketCountryId = "";
 let marketPointFocusUntil = 0;
+let marketViewFocusLabel = "Global view";
 
 function escapeHtml(value) {
   return String(value)
@@ -309,6 +314,16 @@ const MARKET_REGIONS = {
   "middle-east-africa": { label: "Middle East & Africa", lat: 8, lng: 29, altitude: 1.75 }
 };
 
+const MARKET_SIGNAL_WINDOW_MS = 24 * 36e5;
+const MARKET_CACHE_KEY = "agentfinder-market-cache-v3";
+const MARKET_SIGNAL_PALETTES = {
+  launch: ["#ff2f88", "#ff4f68", "#ff63b7", "#ef46e8"],
+  product: ["#35f0dc", "#2fc4ff", "#43e38b", "#79f5ff"],
+  funding: ["#ffcf4c", "#ff9f43", "#f3e85c", "#b8ed58"],
+  research: ["#a78bfa", "#7f72ff", "#d66cff", "#668dff"],
+  policy: ["#ff7648", "#ff5964", "#f28cff", "#ffc15c"]
+};
+
 const MARKET_LOCATION_HINTS = [
   { pattern: /\b(germany|german|berlin|munich)\b/i, label: "Berlin, Germany", lat: 52.52, lng: 13.405, region: "europe" },
   { pattern: /\b(france|french|paris)\b/i, label: "Paris, France", lat: 48.857, lng: 2.352, region: "europe" },
@@ -419,6 +434,11 @@ function marketCategoryColor(category) {
   return getComputedStyle(document.documentElement).getPropertyValue(property).trim() || "#ff2f88";
 }
 
+function marketSignalColor(category, value) {
+  const palette = MARKET_SIGNAL_PALETTES[category] || MARKET_SIGNAL_PALETTES.product;
+  return palette[marketPointHash(value) % palette.length];
+}
+
 function marketPointHash(value) {
   let hash = 2166136261;
   for (const character of String(value)) {
@@ -463,7 +483,9 @@ function buildMarketGlobePoints(items) {
       .sort((a, b) => new Date(b.surfacedAt) - new Date(a.surfacedAt));
     return positions.map(({ entry, lat, lng }, index) => {
       const { item, geo } = entry;
-      const fresh = Date.now() - new Date(item.surfacedAt).getTime() <= 24 * 36e5;
+      const fresh = Date.now() - new Date(item.surfacedAt).getTime() <= MARKET_SIGNAL_WINDOW_MS;
+      const pointHash = marketPointHash(item.id);
+      const baseAltitude = Math.min(0.13, 0.05 + Math.max(0, Number(item.score || 0)) / 1350);
       return {
         ...geo,
         lat,
@@ -479,19 +501,19 @@ function buildMarketGlobePoints(items) {
         originLng: geo.lng,
         fresh,
         markerRadius: fresh ? 0.18 : 0.135,
-        barAltitude: Math.min(0.12, 0.045 + Math.max(0, Number(item.score || 0)) / 1400),
-        color: marketCategoryColor(item.category)
+        baseAltitude,
+        barAltitude: baseAltitude,
+        pulsePhase: (pointHash % 628) / 100,
+        color: marketSignalColor(item.category, item.id)
       };
     });
   });
 }
 
-function normalizeMarketClientItem(item, index, seed = false) {
+function normalizeMarketClientItem(item, index) {
   const now = Date.now();
   const publishedAt = Number.isNaN(new Date(item.publishedAt).getTime()) ? new Date(now).toISOString() : new Date(item.publishedAt).toISOString();
-  const surfacedAt = seed && index < 6
-    ? new Date(now - index * 2.6 * 36e5).toISOString()
-    : (item.surfacedAt || publishedAt);
+  const surfacedAt = item.surfacedAt || publishedAt;
   return {
     id: String(item.id || `market-${index}`),
     title: String(item.title || "Agent market update"),
@@ -509,24 +531,52 @@ function normalizeMarketClientItem(item, index, seed = false) {
 }
 
 function useMarketSeed() {
-  state.market.items = MARKET_WATCH_SEED.map((item, index) => normalizeMarketClientItem(item, index, true));
+  state.market.items = MARKET_WATCH_SEED.map((item, index) => normalizeMarketClientItem(item, index));
   state.market.agent = {
     status: "ready",
     mode: "verified archive",
     refreshedAt: new Date().toISOString(),
     sourcesSucceeded: MARKET_WATCH_SEED.length,
     sourcesTotal: MARKET_WATCH_SEED.length,
-    xConnected: false
   };
   state.market.fallback = true;
   renderMarketWatch();
+}
+
+function storeMarketPayload(payload) {
+  try {
+    localStorage.setItem(MARKET_CACHE_KEY, JSON.stringify({
+      cachedAt: new Date().toISOString(),
+      agent: payload.agent || {},
+      items: payload.items.slice(0, 600)
+    }));
+  } catch {
+    // A live response remains usable when browser storage is unavailable.
+  }
+}
+
+function useCachedMarketWatch() {
+  try {
+    const payload = JSON.parse(localStorage.getItem(MARKET_CACHE_KEY) || "null");
+    if (!Array.isArray(payload?.items)) return false;
+    const items = payload.items.map((item, index) => normalizeMarketClientItem(item, index));
+    const freshItems = items.filter((item) => Date.now() - new Date(item.surfacedAt).getTime() <= MARKET_SIGNAL_WINDOW_MS);
+    if (!freshItems.length) return false;
+    state.market.items = items;
+    state.market.agent = { ...payload.agent, status: "ready", mode: "recent cached sweep" };
+    state.market.fallback = true;
+    renderMarketWatch();
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 function getMarketCollections() {
   const sorted = [...state.market.items].sort((a, b) => {
     return new Date(b.surfacedAt) - new Date(a.surfacedAt) || new Date(b.publishedAt) - new Date(a.publishedAt);
   });
-  const fresh = sorted.filter((item) => Date.now() - new Date(item.surfacedAt).getTime() <= 24 * 36e5);
+  const fresh = sorted.filter((item) => Date.now() - new Date(item.surfacedAt).getTime() <= MARKET_SIGNAL_WINDOW_MS);
   const thoughtLimit = window.innerWidth <= 680 ? 4 : (window.innerWidth <= 900 ? 6 : 8);
   const featured = fresh.slice(0, thoughtLimit);
   const featuredIds = new Set(featured.map((item) => item.id));
@@ -608,7 +658,7 @@ function marketCountryLabel(country) {
 
 function updateGlobePointOfViewLabel(pointOfView = {}) {
   if (!els.marketGlobeCanvas) return;
-  const label = els.marketRegion?.selectedOptions?.[0]?.textContent || "Global view";
+  const label = marketViewFocusLabel || els.marketRegion?.selectedOptions?.[0]?.textContent || "Global view";
   els.globeViewLabel.textContent = `${label} / ${Number(pointOfView.altitude || 2.25).toFixed(1)}x`;
   els.marketGlobeCanvas.dataset.pov = JSON.stringify({
     lat: Number(pointOfView.lat || 0).toFixed(2),
@@ -631,14 +681,16 @@ function syncMarketGlobePolygons() {
   if (!marketGlobe) return;
   const light = state.theme === "light";
   const isHovered = (country) => hoveredMarketCountryId && marketCountryId(country) === hoveredMarketCountryId;
+  const isSelected = (country) => selectedMarketCountryId && marketCountryId(country) === selectedMarketCountryId;
   marketGlobe
-    .polygonCapColor((country) => isHovered(country)
+    .polygonAltitude((country) => isSelected(country) ? 0.008 : (isHovered(country) ? 0.004 : 0.001))
+    .polygonCapColor((country) => isHovered(country) || isSelected(country)
       ? (light ? "rgba(0,143,134,0.18)" : "rgba(58,248,229,0.16)")
       : (light ? "rgba(255,255,255,0.18)" : "rgba(80,103,147,0.12)"))
-    .polygonSideColor((country) => isHovered(country)
+    .polygonSideColor((country) => isHovered(country) || isSelected(country)
       ? (light ? "rgba(0,143,134,0.06)" : "rgba(58,248,229,0.055)")
       : (light ? "rgba(103,88,223,0.03)" : "rgba(160,150,255,0.025)"))
-    .polygonStrokeColor((country) => isHovered(country)
+    .polygonStrokeColor((country) => isHovered(country) || isSelected(country)
       ? (light ? "rgba(0,143,134,0.68)" : "rgba(58,248,229,0.76)")
       : (light ? "rgba(73,94,126,0.26)" : "rgba(58,248,229,0.18)"));
 }
@@ -661,8 +713,28 @@ function syncMarketGlobeTheme() {
 
   syncMarketGlobePolygons();
 
-  marketGlobePoints.forEach((point) => { point.color = marketCategoryColor(point.category); });
-  marketGlobe.pointsData([...marketGlobePoints]).ringsData(marketGlobePoints.filter((point) => point.fresh).slice(0, 32));
+  marketGlobePoints.forEach((point) => { point.color = marketSignalColor(point.category, point.latest.id); });
+  marketGlobe.pointsData([...marketGlobePoints]).ringsData(marketGlobePoints.slice(0, 32));
+}
+
+function pulseMarketGlobeBars(timestamp = performance.now()) {
+  marketGlobePulseFrame = window.requestAnimationFrame(pulseMarketGlobeBars);
+  if (!marketGlobe || document.hidden || state.market.view !== "globe" || !marketGlobePoints.length) return;
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+  if (!marketGlobeBarMeshes.length || timestamp - marketGlobeMeshSyncAt > 1200) {
+    marketGlobeBarMeshes = [];
+    marketGlobe.scene().traverse((object) => {
+      if (object.__globeObjType === "point" && object.__data?.baseAltitude) marketGlobeBarMeshes.push(object);
+    });
+    marketGlobeMeshSyncAt = timestamp;
+  }
+
+  const elapsed = timestamp / 1000;
+  marketGlobeBarMeshes.forEach((mesh) => {
+    const point = mesh.__data;
+    mesh.scale.z = point.baseAltitude * 100 * (1 + Math.sin(elapsed * 0.95 + point.pulsePhase) * 0.28);
+  });
 }
 
 function renderMarketGlobe(items) {
@@ -670,8 +742,10 @@ function renderMarketGlobe(items) {
   marketGlobePoints = buildMarketGlobePoints(filtered).sort((a, b) => {
     return new Date(b.latest.surfacedAt) - new Date(a.latest.surfacedAt) || b.count - a.count;
   });
+  marketGlobeBarMeshes = [];
+  marketGlobeMeshSyncAt = 0;
   const mappedLocations = new Set(marketGlobePoints.map((point) => point.label.toLowerCase())).size;
-  els.globeMappedCount.textContent = `${marketGlobePoints.length} signal bars / ${mappedLocations} locations`;
+  els.globeMappedCount.textContent = `${marketGlobePoints.length} live 24h bars / ${mappedLocations} locations`;
   els.marketGlobeCanvas.dataset.pointCount = String(marketGlobePoints.length);
   const regionCounts = marketGlobePoints.reduce((counts, point) => {
     counts[point.region] = (counts[point.region] || 0) + 1;
@@ -689,7 +763,7 @@ function renderMarketGlobe(items) {
   if (!marketGlobe) return;
   marketGlobe
     .pointsData(marketGlobePoints)
-    .ringsData(marketGlobePoints.filter((point) => point.fresh).slice(0, 32));
+    .ringsData(marketGlobePoints.slice(0, 32));
 }
 
 function setMarketView(view) {
@@ -709,8 +783,64 @@ function setMarketView(view) {
 function focusMarketRegion(regionKey, duration = 900) {
   if (!marketGlobe) return;
   const view = MARKET_REGIONS[regionKey] || MARKET_REGIONS.global;
+  selectedMarketCountryId = "";
+  marketViewFocusLabel = view.label;
+  if (els.marketRegion.querySelector(`option[value="${regionKey}"]`)) els.marketRegion.value = regionKey;
+  syncMarketGlobePolygons();
   marketGlobe.pointOfView({ lat: view.lat, lng: view.lng, altitude: view.altitude }, duration);
   els.globeViewLabel.textContent = view.label;
+}
+
+function marketCountryRegion(country) {
+  const properties = country?.properties || {};
+  const continent = String(properties.CONTINENT || "").toLowerCase();
+  const subregion = String(properties.SUBREGION || "").toLowerCase();
+  if (continent === "europe") return "europe";
+  if (continent === "africa" || subregion === "western asia") return "middle-east-africa";
+  if (continent === "south america" || subregion === "central america" || subregion === "caribbean") return "latin-america";
+  if (continent === "asia" || continent === "oceania") return "asia-pacific";
+  if (continent === "north america") return "north-america";
+  return "global";
+}
+
+function focusMarketCountry(country) {
+  if (!marketGlobe || !country) return;
+  const properties = country.properties || {};
+  const bounds = Array.isArray(country.bbox) ? country.bbox.map(Number) : [];
+  const labelLat = Number(properties.LABEL_Y);
+  const labelLng = Number(properties.LABEL_X);
+  const lat = Number.isFinite(labelLat) ? labelLat : (bounds.length === 4 ? (bounds[1] + bounds[3]) / 2 : 0);
+  const lng = Number.isFinite(labelLng) ? labelLng : (bounds.length === 4 ? (bounds[0] + bounds[2]) / 2 : 0);
+  const latSpan = bounds.length === 4 ? Math.abs(bounds[3] - bounds[1]) : 12;
+  let lngSpan = bounds.length === 4 ? Math.abs(bounds[2] - bounds[0]) : 12;
+  if (lngSpan > 180) lngSpan = 360 - lngSpan;
+  const visibleSpan = Math.max(latSpan, lngSpan * Math.max(0.3, Math.cos(lat * Math.PI / 180)));
+  const altitude = Math.max(0.55, Math.min(1.35, 0.5 + visibleSpan / 82));
+  const countryName = marketCountryName(country);
+  const regionKey = marketCountryRegion(country);
+  const countryNames = [countryName, properties.NAME, properties.NAME_LONG, properties.SOVEREIGNT, properties.ADMIN]
+    .filter(Boolean)
+    .map((name) => String(name).toLowerCase().replace(/ of america$/, ""));
+  const countryPoints = marketGlobePoints.filter((point) => {
+    const pointCountry = String(point.label).split(",").at(-1).trim().toLowerCase().replace(/ of america$/, "");
+    return countryNames.includes(pointCountry);
+  });
+
+  selectedMarketCountryId = marketCountryId(country);
+  marketViewFocusLabel = countryName;
+  if (els.marketRegion.querySelector(`option[value="${regionKey}"]`)) els.marketRegion.value = regionKey;
+  syncMarketGlobePolygons();
+  marketGlobe.pointOfView({ lat, lng, altitude }, 760);
+  els.globeViewLabel.textContent = countryName;
+  if (countryPoints.length) {
+    renderGlobeInspector(countryPoints[0]);
+  } else {
+    els.globeInspector.innerHTML = `
+      <span class="inspector-location">${escapeHtml(countryName)}</span>
+      <span class="inspector-category">Rolling 24-hour window</span>
+      <h4>No live signals mapped here right now.</h4>
+      <p>Verified coverage will appear here as Signal Scout finds it.</p>`;
+  }
 }
 
 function selectMarketPoint(point) {
@@ -753,7 +883,7 @@ async function setupMarketGlobe() {
       .pointRadius("markerRadius")
       .pointAltitude("barAltitude")
       .pointResolution(10)
-      .pointsTransitionDuration(120)
+      .pointsTransitionDuration(180)
       .pointsMerge(false)
       .pointLabel(marketPointLabel)
       .ringLat("lat")
@@ -772,8 +902,10 @@ async function setupMarketGlobe() {
         const nextCountryId = country ? marketCountryId(country) : "";
         if (nextCountryId === hoveredMarketCountryId) return;
         hoveredMarketCountryId = nextCountryId;
+        els.marketGlobeCanvas.style.cursor = country ? "pointer" : (els.marketGlobeCanvas.dataset.hoveredPoint ? "pointer" : "grab");
         syncMarketGlobePolygons();
       })
+      .onPolygonClick(focusMarketCountry)
       .onZoom(updateGlobePointOfViewLabel)
       .onGlobeReady(() => {
         els.marketGlobeCanvas.dataset.ready = "true";
@@ -787,12 +919,15 @@ async function setupMarketGlobe() {
     controls.minDistance = 120;
     controls.maxDistance = 520;
 
+    window.cancelAnimationFrame(marketGlobePulseFrame);
+    marketGlobePulseFrame = window.requestAnimationFrame(pulseMarketGlobeBars);
+
     const renderer = marketGlobe.renderer();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
     renderer.outputColorSpace = "srgb";
     syncMarketGlobeTheme();
     resizeMarketGlobe();
-    renderMarketGlobe(getMarketCollections().sorted);
+    renderMarketGlobe(getMarketCollections().fresh);
     focusMarketRegion("global", 0);
 
     marketGlobeResizeObserver = new ResizeObserver(resizeMarketGlobe);
@@ -810,7 +945,7 @@ function renderMarketWatch() {
   const live = !state.market.fallback && agent.status === "live";
   renderThoughtBubbles(featured);
   renderNewswire(sorted);
-  renderMarketGlobe(sorted);
+  renderMarketGlobe(fresh);
   setMarketView(state.market.view);
 
   els.thoughtCount.textContent = featured.length
@@ -825,7 +960,10 @@ function renderMarketWatch() {
   els.marketSourceCount.textContent = state.market.fallback
     ? `${agent.sourcesSucceeded || 0} verified`
     : `${agent.sourcesSucceeded || 0}/${agent.sourcesTotal || 0} live`;
-  els.marketXStatus.textContent = agent.xConnected ? "Connected" : "Standby";
+  const activeRegions = new Set(fresh
+    .map((item) => inferMarketLocation(item)?.region)
+    .filter((region) => MARKET_REGIONS[region] && region !== "global"));
+  els.marketRegionStatus.textContent = `${activeRegions.size}/5 active`;
   els.marketRefreshTime.textContent = formatRelativeTime(agent.refreshedAt || new Date());
   els.marketFilters.forEach((button) => button.classList.toggle("active", button.dataset.marketCategory === state.market.category));
 }
@@ -846,13 +984,14 @@ async function loadMarketWatch(options = {}) {
     if (!response.ok) throw new Error(`Market feed returned ${response.status}`);
     const payload = await response.json();
     if (!Array.isArray(payload.items) || payload.items.length === 0) throw new Error("Market feed is empty");
+    storeMarketPayload(payload);
     state.market.items = payload.items.map((item, index) => normalizeMarketClientItem(item, index));
     state.market.agent = payload.agent || {};
     state.market.fallback = false;
     renderMarketWatch();
     if (options.announce) showToast("Signal Scout completed a fresh sweep");
   } catch {
-    if (!state.market.items.length) useMarketSeed();
+    if (!state.market.items.length && !useCachedMarketWatch()) useMarketSeed();
     if (options.announce) showToast("Live sweep unavailable; verified signals remain visible");
   } finally {
     window.clearTimeout(timeout);
@@ -1439,7 +1578,7 @@ function bindEvents() {
 function init() {
   applyTheme(state.theme);
   renderMetrics();
-  useMarketSeed();
+  if (!useCachedMarketWatch()) useMarketSeed();
   renderPlatforms();
   renderPulse();
   renderSourceLedger();

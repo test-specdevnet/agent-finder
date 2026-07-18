@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { dedupe, globalNewsSources, normalizeItem, parseFeed, parseGdeltArticles, selectDiverseItems, sourceCountryGeo } from "../functions/api/market-watch.js";
+import { dedupe, globalNewsSources, normalizeItem, parseFeed, parseGdeltArticles, regionalNewsSources, selectDiverseItems, sourceCountryGeo } from "../functions/api/market-watch.js";
 
 test("platform-owned feeds carry their platform into parsed items", () => {
   const xml = `
@@ -130,13 +130,14 @@ test("reported signal geography is normalized for the market globe", () => {
   });
 });
 
-test("global news discovery uses one rate-limited GDELT query", () => {
+test("global news discovery uses one fresh, high-recall GDELT query", () => {
   const [source] = globalNewsSources();
 
   assert.equal(globalNewsSources().length, 1);
   assert.equal(source.kind, "gdelt");
   assert.ok(source.url.startsWith("https://api.gdeltproject.org/api/v2/doc/doc?"));
-  assert.ok(source.url.includes("maxrecords=100"));
+  assert.ok(source.url.includes("maxrecords=250"));
+  assert.ok(source.url.includes("timespan=24h"));
 });
 
 test("GDELT articles preserve publisher country geography", () => {
@@ -152,6 +153,31 @@ test("GDELT articles preserve publisher country geography", () => {
   assert.equal(item.geo.region, "europe");
   assert.equal(item.geo.role, "Source country");
   assert.equal(sourceCountryGeo("Nigeria").region, "middle-east-africa");
+});
+
+test("regional discovery covers every market region without private APIs", () => {
+  const sources = regionalNewsSources();
+  const regions = new Set(sources.map((source) => source.geo.region));
+
+  assert.equal(sources.length, 14);
+  assert.ok(sources.every((source) => source.url.startsWith("https://news.google.com/rss/search?")));
+  assert.deepEqual([...regions].sort(), ["asia-pacific", "europe", "latin-america", "middle-east-africa", "north-america"]);
+});
+
+test("multilingual agent coverage is retained and deduped safely", () => {
+  const german = normalizeItem({
+    title: "Neue KI-Agenten-Plattform startet in Deutschland",
+    description: "Unternehmen bauen autonome Arbeitsabläufe.",
+    url: "https://example.de/ki-agenten",
+    publishedAt: "2026-07-18T12:00:00Z"
+  }, Date.parse("2026-07-18T13:00:00Z"));
+  const japanese = dedupe([
+    { title: "AIエージェント市場が拡大", url: "https://example.jp/one" },
+    { title: "自律型AIプラットフォームを発表", url: "https://example.jp/two" }
+  ]);
+
+  assert.ok(german);
+  assert.equal(japanese.length, 2);
 });
 
 test("expanded archives preserve source diversity", () => {
