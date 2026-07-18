@@ -89,19 +89,35 @@ const REGIONAL_FEEDS = [
   { name: "Rest of World", url: "https://restofworld.org/feed/latest/", weight: 7 }
 ];
 
-const CURATED_REGIONAL_SOURCES = [{
-  name: "IDB Latin America Agent Brief",
-  kind: "curated",
-  items: [{
-    title: "From AI Assistants to AI Agents: A New Operational Layer for Digital Government",
-    description: "The IDB examines agentic AI governance, interoperability, and institutional capacity across Latin America and the Caribbean.",
-    url: "https://www.iadb.org/en/blog/modernization-state/public-administration/ai-assistants-ai-agents-new-operational-layer-digital-government",
-    source: "Inter-American Development Bank",
-    publishedAt: "2026-06-22T12:00:00Z",
-    sourceWeight: 9,
-    geo: { label: "Latin America and Caribbean", lat: -15, lng: -60, region: "latin-america", role: "Affected market", confidence: "source", spread: 8 }
-  }]
-}];
+const CURATED_REGIONAL_SOURCES = [
+  {
+    name: "IDB Latin America Agent Brief",
+    kind: "curated",
+    items: [{
+      title: "From AI Assistants to AI Agents: A New Operational Layer for Digital Government",
+      description: "The IDB examines agentic AI governance, interoperability, and institutional capacity across Latin America and the Caribbean.",
+      url: "https://www.iadb.org/en/blog/modernization-state/public-administration/ai-assistants-ai-agents-new-operational-layer-digital-government",
+      source: "Inter-American Development Bank",
+      publishedAt: "2026-06-22T12:00:00Z",
+      sourceWeight: 9,
+      geo: { label: "Latin America and Caribbean", lat: -15, lng: -60, region: "latin-america", role: "Affected market", confidence: "source", spread: 8 }
+    }]
+  },
+  {
+    name: "Global News Snapshot",
+    kind: "curated",
+    items: [
+      { title: "Agoda Marks 11th Tech Camp Day with Agentic AI Focus", description: "Estonian coverage of Agoda's agentic AI developer program.", url: "https://balticbusinessnews.com/agoda-marks-11th-tech-camp-day-with-agentic-ai-focus/", source: "Baltic Business News", publishedAt: "2026-07-18T14:45:00Z", sourceWeight: 6, geo: { label: "Estonia", lat: 58.6, lng: 25.01, region: "europe", role: "Source country", confidence: "news index", spread: 2 } },
+      { title: "GitLab 19.2 expands AI code governance and agent controls", description: "German coverage examines GitLab's controls for AI-generated code and software agents.", url: "https://www.drweb.de/gitlab-19-2-ki-code-governance-agenten/", source: "Dr. Web", publishedAt: "2026-07-17T19:00:00Z", sourceWeight: 6, geo: { label: "Germany", lat: 51.17, lng: 10.45, region: "europe", role: "Source country", confidence: "news index", spread: 4 } },
+      { title: "TCG CREST launches MSc in Frontier Intelligence and Autonomous Agents", description: "Indian coverage tracks a new degree focused on autonomous agents and frontier AI.", url: "http://www.calcuttanews.net/news/279195743/tcg-crest-launches-one-year-msc-in-frontier-intelligence-and-autonomous-agents-to-prepare-future-ai-leaders", source: "Calcutta News", publishedAt: "2026-07-18T16:15:00Z", sourceWeight: 6, geo: { label: "India", lat: 20.59, lng: 78.96, region: "asia-pacific", role: "Source country", confidence: "news index", spread: 9 } },
+      { title: "Huawei maps out the AI Agentverse at MWC 2026", description: "Asia-Pacific coverage follows Huawei's agent ecosystem strategy and telecom deployment roadmap.", url: "https://developingtelecoms.com/telecom-business/vendor-news/19958-huawei-maps-out-the-ai-agentverse-at-mwc-2026.html", source: "Developing Telecoms", publishedAt: "2026-07-18T11:15:00Z", sourceWeight: 6, geo: { label: "India", lat: 20.59, lng: 78.96, region: "asia-pacific", role: "Source country", confidence: "news index", spread: 9 } },
+      { title: "Agoda's Tech Camp Day puts agentic AI at the center", description: "Thai coverage highlights agentic AI skills and implementation work across Agoda's engineering teams.", url: "https://www.thailand-business-news.com/pr-news/agoda-marks-11th-tech-camp-day-with-agentic-ai-focus", source: "Thailand Business News", publishedAt: "2026-07-18T08:45:00Z", sourceWeight: 6, geo: { label: "Thailand", lat: 15.87, lng: 100.99, region: "asia-pacific", role: "Source country", confidence: "news index", spread: 5 } },
+      { title: "Claude update lets AI complete online tasks without exposing passwords", description: "Pakistani coverage tracks credential-safe task execution by an AI agent.", url: "https://www.samaa.tv/2087353761-claude-s-latest-update-lets-ai-complete-online-tasks-without-exposing-passwords", source: "Samaa", publishedAt: "2026-07-18T08:00:00Z", sourceWeight: 6, geo: { label: "Pakistan", lat: 30.38, lng: 69.35, region: "asia-pacific", role: "Source country", confidence: "news index", spread: 7 } },
+      { title: "Governance is the new moat in the AI era, says ServiceNow executive", description: "Indian enterprise coverage focuses on governance for production agentic AI deployments.", url: "https://telecom.economictimes.indiatimes.com/news/enterprise-services/governance-is-the-new-moat-in-ai-era-says-servicenows-top-executive/132472495", source: "Economic Times Telecom", publishedAt: "2026-07-18T06:00:00Z", sourceWeight: 6, geo: { label: "India", lat: 20.59, lng: 78.96, region: "asia-pacific", role: "Source country", confidence: "news index", spread: 9 } },
+      { title: "Agentic AI takes center stage at Indian Institutional Quant Conference", description: "Indian market coverage tracks agentic AI and alternative data in institutional investing.", url: "https://economictimes.indiatimes.com/markets/stocks/news/agentic-ai-alternative-data-and-sifs-take-centre-stage-at-indian-institutional-quant-conference-2026/articleshow/132474311.cms", source: "Economic Times", publishedAt: "2026-07-18T06:00:00Z", sourceWeight: 6, geo: { label: "India", lat: 20.59, lng: 78.96, region: "asia-pacific", role: "Source country", confidence: "news index", spread: 9 } }
+    ]
+  }
+];
 
 // Country centers keep GDELT's publisher geography useful without claiming city-level precision.
 const SOURCE_COUNTRY_GEO = {
@@ -189,7 +205,7 @@ const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260717-12";
+const CACHE_VERSION = "20260717-13";
 const STORE_KEY = "signal-scout:archive:v1";
 
 function decodeEntities(value = "") {
