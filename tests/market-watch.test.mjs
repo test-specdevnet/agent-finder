@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { activeNewsSources, dedupe, globalNewsSources, normalizeItem, parseFeed, parseGdeltArticles, regionalNewsSources, selectDiverseItems, sourceCountryGeo } from "../functions/api/market-watch.js";
+import { activeNewsSources, dedupe, globalNewsSources, normalizeItem, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo } from "../functions/api/market-watch.js";
 
 test("platform-owned feeds carry their platform into parsed items", () => {
   const xml = `
@@ -142,6 +142,24 @@ test("new discoveries get one 24-hour surfacing clock independent of publication
 
   assert.equal(item.surfacedAt, "2026-07-18T13:00:00.000Z");
   assert.equal(restored.surfacedAt, item.surfacedAt);
+});
+
+test("rediscovered URLs retain their original surfacing clock", () => {
+  const original = normalizeItem({
+    title: "Agentic AI adoption expands in Brazil",
+    description: "Companies are deploying AI agents in production workflows.",
+    url: "https://example.com/brazil-agent-adoption?ref=first",
+    publishedAt: "2026-07-10T12:00:00Z"
+  }, Date.parse("2026-07-18T13:00:00Z"), 14);
+  const rediscovered = normalizeItem({
+    title: "Agentic AI adoption expands in Brazil",
+    description: "Companies are deploying AI agents in production workflows.",
+    url: "https://example.com/brazil-agent-adoption?ref=latest",
+    publishedAt: "2026-07-10T12:00:00Z"
+  }, Date.parse("2026-07-18T18:00:00Z"), 14);
+
+  const [preserved] = preserveSurfacedAt([rediscovered], [original]);
+  assert.equal(preserved.surfacedAt, original.surfacedAt);
 });
 
 test("global news discovery uses one fresh, high-recall GDELT query", () => {

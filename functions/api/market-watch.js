@@ -92,17 +92,37 @@ const REGIONAL_FEEDS = [
 
 const CURATED_REGIONAL_SOURCES = [
   {
-    name: "IDB Latin America Agent Brief",
+    name: "Latin America Market Watch",
     kind: "curated",
-    items: [{
-      title: "From AI Assistants to AI Agents: A New Operational Layer for Digital Government",
-      description: "The IDB examines agentic AI governance, interoperability, and institutional capacity across Latin America and the Caribbean.",
-      url: "https://www.iadb.org/en/blog/modernization-state/public-administration/ai-assistants-ai-agents-new-operational-layer-digital-government",
-      source: "Inter-American Development Bank",
-      publishedAt: "2026-06-22T12:00:00Z",
-      sourceWeight: 9,
-      geo: { label: "Latin America and Caribbean", lat: -15, lng: -60, region: "latin-america", role: "Affected market", confidence: "source", spread: 8 }
-    }]
+    items: [
+      {
+        title: "Agents, robots, and us: How AI reshapes work and skills in Latin America",
+        description: "McKinsey finds AI agents account for most of Latin America's automation potential and examines adoption across 15 regional economies.",
+        url: "https://www.mckinsey.com/mgi/our-research/agents-robots-and-us-how-ai-reshapes-work-and-skills-in-latin-america",
+        source: "McKinsey Global Institute",
+        publishedAt: "2026-07-09T12:00:00Z",
+        sourceWeight: 9,
+        geo: { label: "Latin America", lat: -15, lng: -60, region: "latin-america", role: "Affected market", confidence: "source", spread: 8 }
+      },
+      {
+        title: "Agentes de IA: o Brasil acelera, mas ainda nao sabe medir o retorno",
+        description: "Brazilian market analysis reports four in ten companies already invest in AI agents while ROI measurement remains a major deployment gap.",
+        url: "https://tiinside.com.br/en/10/07/2026/agentes-de-ia-o-brasil-acelera-mas-ainda-nao-sabe-medir-o-retorno/",
+        source: "TI Inside",
+        publishedAt: "2026-07-10T12:00:00-03:00",
+        sourceWeight: 8,
+        geo: { label: "Sao Paulo, Brazil", lat: -23.551, lng: -46.633, region: "latin-america", role: "Source market", confidence: "source", spread: 3 }
+      },
+      {
+        title: "Brazil commissions regulatory studies on AI agents and personal data",
+        description: "Brazil's ANPD and UNDP opened a study covering AI-agent typologies, security risks, governance, transparency, impact assessment, and accountability.",
+        url: "https://www.gov.br/anpd/pt-br/assuntos/noticias/anpd-e-pnud-selecionam-consultores-para-realizacao-de-estudos-sobre-ia-protecao-de-dados-e-publicidade-digital-voltada-a-criancas-e-adolescentes",
+        source: "Brazil National Data Protection Authority",
+        publishedAt: "2026-07-07T14:49:00-03:00",
+        sourceWeight: 9,
+        geo: { label: "Brasilia, Brazil", lat: -15.794, lng: -47.882, region: "latin-america", role: "Policy market", confidence: "source", spread: 2 }
+      }
+    ]
   },
   {
     name: "Global News Snapshot",
@@ -201,13 +221,13 @@ const FEEDS = [
 
 const AGENT_PATTERN = /(?:\b(?:ai agents?|agentic|agent platform|agent builder|agent sdk|multi-agent|autonomous agents?|autonomous ai|software agents?|coding agents?|voice agents?|enterprise agents?|agent workflows?|agent runtime|digital workers?|ai copilots?|agentic enterprise|agentic commerce|agentcore|copilot studio|agentforce|agentkit|agentos|ki-agent(?:en)?|agentische ki|agents? ia|ia agentique|ia ag[eê]ntica|agentes? de ia|ia ag[eé]ntica)\b|AIエージェント|自律型AI|AI 에이전트|에이전틱 AI|وكيل الذكاء الاصطناعي)/i;
 const MAX_ITEM_AGE_DAYS = 90;
-const MAX_DISCOVERY_AGE_DAYS = 7;
+const MAX_DISCOVERY_AGE_DAYS = 14;
 const MAX_FEED_CHARS = 2_000_000;
 const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260718-17";
+const CACHE_VERSION = "20260718-18";
 const STORE_KEY = "signal-scout:archive:v1";
 const CORE_FEED_NAMES = new Set([
   "OpenAI",
@@ -389,6 +409,34 @@ function dedupe(items) {
     seenTitles.add(titleKey);
     seenUrls.add(urlKey);
     return true;
+  });
+}
+
+function canonicalUrl(value) {
+  try {
+    const url = new URL(value);
+    url.search = "";
+    url.hash = "";
+    return url.toString().replace(/\/$/, "");
+  } catch {
+    return String(value || "").split(/[?#]/)[0].replace(/\/$/, "");
+  }
+}
+
+function preserveSurfacedAt(items, historicalItems) {
+  const firstSeen = new Map();
+  historicalItems.forEach((item) => {
+    const surfacedAt = normalizeDate(item.surfacedAt);
+    if (!surfacedAt) return;
+    [item.id, canonicalUrl(item.url)].filter(Boolean).forEach((key) => {
+      const previous = firstSeen.get(key);
+      if (!previous || new Date(surfacedAt) < new Date(previous)) firstSeen.set(key, surfacedAt);
+    });
+  });
+
+  return items.map((item) => {
+    const previous = firstSeen.get(item.id) || firstSeen.get(canonicalUrl(item.url));
+    return previous ? { ...item, surfacedAt: previous } : item;
   });
 }
 
@@ -651,7 +699,7 @@ export async function onRequestGet(context) {
   cacheUrl.search = `?v=${CACHE_VERSION}&bucket=${bucket}&x=${env.X_BEARER_TOKEN ? 1 : 0}`;
   const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
   const archiveUrl = new URL(request.url);
-  archiveUrl.search = `?v=${CACHE_VERSION}&archive=1`;
+  archiveUrl.search = "?archive=signal-scout-v1";
   const archiveKey = new Request(archiveUrl.toString(), { method: "GET" });
 
   try {
@@ -689,8 +737,8 @@ export async function onRequestGet(context) {
       .sort((a, b) => b.score - a.score || new Date(b.publishedAt) - new Date(a.publishedAt)),
     MAX_CURRENT_ITEMS
   );
-  const enriched = await enrichWithAI(normalized, env.AI);
   const restored = storedItems.concat(cachedArchiveItems).map((item) => normalizeItem(item, now)).filter(Boolean);
+  const enriched = await enrichWithAI(preserveSurfacedAt(normalized, restored), env.AI);
   const merged = dedupe(enriched.items.concat(restored))
     .sort((a, b) => b.score - a.score || new Date(b.publishedAt) - new Date(a.publishedAt))
     .slice(0, MAX_ARCHIVE_ITEMS);
@@ -752,4 +800,4 @@ export async function onRequestGet(context) {
   return response;
 }
 
-export { activeNewsSources, categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, regionalNewsSources, selectDiverseItems, sourceCountryGeo };
+export { activeNewsSources, categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo };

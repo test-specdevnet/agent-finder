@@ -49,7 +49,7 @@ For a persistent rolling archive, create a Workers KV namespace and bind it to t
 
 Signal Scout polls its same-origin endpoint every five minutes while the app is open. The GitHub schedule performs an independent sweep every five minutes. Coverage comes from official sources and direct regional publishers across all five market regions.
 
-Only signals surfaced within the last 24 hours appear as bars on the globe. Older verified records remain available in List view until archive retention removes them; they never count toward the live 3D market view.
+Only signals surfaced within the last 24 hours appear as bars on the globe. Signal Scout uses a 14-day discovery horizon so regional feeds can be caught between publication cycles, but each URL receives one fixed 24-hour globe window from the moment it is first surfaced. Older verified records remain available in List view until archive retention removes them; they never count toward the live 3D market view.
 
 The globe uses reported geography when an adapter supplies it, then explicit affected-market language, then a labeled platform-origin inference. Nearby dots are gently spread around a shared location so every insight remains clickable. Signals without a reliable location stay in List view instead of being assigned an invented coordinate.
 
