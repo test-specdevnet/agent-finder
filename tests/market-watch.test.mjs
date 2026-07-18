@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { dedupe, normalizeItem, parseFeed, selectDiverseItems } from "../functions/api/market-watch.js";
+import { dedupe, newsSearchFeeds, normalizeItem, parseFeed, selectDiverseItems } from "../functions/api/market-watch.js";
 
 test("platform-owned feeds carry their platform into parsed items", () => {
   const xml = `
@@ -128,6 +128,17 @@ test("reported signal geography is normalized for the market globe", () => {
     role: "Reported location",
     confidence: "reported"
   });
+});
+
+test("news discovery uses global RSS searches with regional map fallbacks", () => {
+  const feeds = newsSearchFeeds();
+  const regional = feeds.find((feed) => feed.name === "Europe agent market search");
+
+  assert.equal(feeds.length, 12);
+  assert.ok(feeds.every((feed) => feed.url.startsWith("https://www.bing.com/news/search?")));
+  assert.ok(feeds.every((feed) => feed.url.includes("format=rss")));
+  assert.equal(regional.geo.region, "europe");
+  assert.equal(regional.geo.role, "Regional search");
 });
 
 test("expanded archives preserve source diversity", () => {

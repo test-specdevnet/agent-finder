@@ -70,7 +70,11 @@ const REGIONAL_FEEDS = [
   { name: "Tech.eu Europe", url: "https://tech.eu/feed/", weight: 8, geo: { label: "Brussels, Belgium", lat: 50.85, lng: 4.352, region: "europe", role: "Regional publisher", confidence: "source" } },
   { name: "Sifted Europe", url: "https://sifted.eu/feed/", weight: 8, geo: { label: "London, United Kingdom", lat: 51.507, lng: -0.128, region: "europe", role: "Regional publisher", confidence: "source" } },
   { name: "EU-Startups", url: "https://www.eu-startups.com/feed/", weight: 8, geo: { label: "Barcelona, Spain", lat: 41.388, lng: 2.17, region: "europe", role: "Regional publisher", confidence: "source" } },
+  { name: "The Decoder Europe", url: "https://the-decoder.com/feed/", weight: 8, geo: { label: "Germany", lat: 51.166, lng: 10.452, region: "europe", role: "Regional publisher", confidence: "source" } },
+  { name: "Artificial Intelligence News UK", url: "https://www.artificialintelligence-news.com/feed/", weight: 8, geo: { label: "United Kingdom", lat: 54, lng: -2, region: "europe", role: "Regional publisher", confidence: "source" } },
+  { name: "UKTN", url: "https://www.uktech.news/feed", weight: 8, geo: { label: "London, United Kingdom", lat: 51.507, lng: -0.128, region: "europe", role: "Regional publisher", confidence: "source" } },
   { name: "iTnews Asia", url: "https://www.itnews.asia/RSS/rss.ashx", weight: 8, geo: { label: "Singapore", lat: 1.352, lng: 103.82, region: "asia-pacific", role: "Regional publisher", confidence: "source" } },
+  { name: "CNA Asia", url: "https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml&category=6511", weight: 7, geo: { label: "Singapore", lat: 1.352, lng: 103.82, region: "asia-pacific", role: "Regional publisher", confidence: "source" } },
   { name: "Inc42 India", url: "https://inc42.com/feed/", weight: 8, geo: { label: "New Delhi, India", lat: 28.614, lng: 77.209, region: "asia-pacific", role: "Regional publisher", confidence: "source" } },
   { name: "Indian Express Technology", url: "https://indianexpress.com/section/technology/tech-news-technology/feed/", weight: 7, geo: { label: "New Delhi, India", lat: 28.614, lng: 77.209, region: "asia-pacific", role: "Regional publisher", confidence: "source" } },
   { name: "TechCabal Africa", url: "https://techcabal.com/feed/", weight: 8, geo: { label: "Lagos, Nigeria", lat: 6.524, lng: 3.379, region: "middle-east-africa", role: "Regional publisher", confidence: "source" } },
@@ -141,7 +145,7 @@ const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260717-8";
+const CACHE_VERSION = "20260717-9";
 const STORE_KEY = "signal-scout:archive:v1";
 
 function decodeEntities(value = "") {
@@ -375,30 +379,31 @@ async function fetchText(url, headers = {}, timeoutMs = 8500) {
   }
 }
 
-function googleNewsFeeds() {
+function newsSearchFeeds() {
   const chunks = [];
   for (let index = 0; index < QUERY_PLATFORMS.length; index += 4) chunks.push(QUERY_PLATFORMS.slice(index, index + 4));
   const platformFeeds = chunks.map((names, index) => {
     const platforms = names.map((name) => `"${name}"`).join(" OR ");
-    const query = `(${platforms}) ("AI agent" OR agentic) when:7d`;
+    const query = `(${platforms}) ("AI agent" OR agentic OR "agent platform")`;
     return {
       name: `Agent market search ${index + 1}`,
-      url: `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&hl=en-US&gl=US&ceid=US:en`,
+      url: `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=en-US&cc=US`,
       weight: 6
     };
   });
   const regionalSearches = [
-    { name: "Europe agent market search", edition: "hl=en-GB&gl=GB&ceid=GB:en", markets: "Europe OR European OR Britain OR Germany OR France OR Netherlands OR Spain OR Italy OR Sweden" },
-    { name: "Asia-Pacific agent market search", edition: "hl=en-SG&gl=SG&ceid=SG:en", markets: "Asia OR Singapore OR India OR Japan OR Korea OR China OR Indonesia OR Australia" },
-    { name: "Africa agent market search", edition: "hl=en-ZA&gl=ZA&ceid=ZA:en", markets: "Africa OR Nigeria OR Kenya OR Ghana OR Egypt OR South Africa" },
-    { name: "Middle East agent market search", edition: "hl=en-AE&gl=AE&ceid=AE:en", markets: "Middle East OR UAE OR Saudi Arabia OR Israel OR Qatar" },
-    { name: "Latin America agent market search", edition: "hl=en-US&gl=US&ceid=US:en", markets: "Latin America OR Brazil OR Mexico OR Argentina OR Chile OR Colombia" }
+    { name: "Europe agent market search", language: "en-GB", country: "GB", markets: "Europe OR European OR Britain OR Germany OR France OR Netherlands OR Spain OR Italy OR Sweden", geo: { label: "Europe market coverage", lat: 50.85, lng: 4.352, region: "europe", role: "Regional search", confidence: "query" } },
+    { name: "Asia-Pacific agent market search", language: "en-SG", country: "SG", markets: "Asia OR Singapore OR India OR Japan OR Korea OR China OR Indonesia OR Australia", geo: { label: "Asia-Pacific market coverage", lat: 15, lng: 105, region: "asia-pacific", role: "Regional search", confidence: "query" } },
+    { name: "Africa agent market search", language: "en-ZA", country: "ZA", markets: "Africa OR Nigeria OR Kenya OR Ghana OR Egypt OR South Africa", geo: { label: "Africa market coverage", lat: 1, lng: 20, region: "middle-east-africa", role: "Regional search", confidence: "query" } },
+    { name: "Middle East agent market search", language: "en-AE", country: "AE", markets: "Middle East OR UAE OR Saudi Arabia OR Israel OR Qatar", geo: { label: "Middle East market coverage", lat: 25.205, lng: 55.271, region: "middle-east-africa", role: "Regional search", confidence: "query" } },
+    { name: "Latin America agent market search", language: "en-US", country: "US", markets: "Latin America OR Brazil OR Mexico OR Argentina OR Chile OR Colombia", geo: { label: "Latin America market coverage", lat: -15, lng: -60, region: "latin-america", role: "Regional search", confidence: "query" } }
   ].map((region) => {
-    const query = `("AI agent" OR agentic OR "agent platform" OR "digital worker") (${region.markets}) when:14d`;
+    const query = `("AI agent" OR agentic OR "agent platform" OR "digital worker") (${region.markets})`;
     return {
       name: region.name,
-      url: `https://news.google.com/rss/search?q=${encodeURIComponent(query)}&${region.edition}`,
-      weight: 7
+      url: `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=${region.language}&cc=${region.country}`,
+      weight: 7,
+      geo: region.geo
     };
   });
   return platformFeeds.concat(regionalSearches);
@@ -500,7 +505,7 @@ export async function onRequestGet(context) {
     // Cache API is unavailable in some local Pages emulators.
   }
 
-  const sources = FEEDS.concat(googleNewsFeeds()).filter((feed) => !feed.release);
+  const sources = FEEDS.concat(newsSearchFeeds()).filter((feed) => !feed.release);
   const tasks = sources.map((feed) => collectFeed(feed));
   tasks.push(collectX(env.X_BEARER_TOKEN));
   const [results, storedItems] = await Promise.all([
@@ -566,4 +571,4 @@ export async function onRequestGet(context) {
   return response;
 }
 
-export { categorize, dedupe, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, selectDiverseItems };
+export { categorize, dedupe, isRepositoryChurn, matchPlatforms, newsSearchFeeds, normalizeItem, parseFeed, selectDiverseItems };

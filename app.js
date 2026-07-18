@@ -357,7 +357,11 @@ const MARKET_ORIGIN_HINTS = [
   { pattern: /\b(tech\.eu|tech eu)\b/i, label: "Brussels, Belgium", lat: 50.85, lng: 4.352, region: "europe" },
   { pattern: /\b(sifted europe|sifted)\b/i, label: "London, United Kingdom", lat: 51.507, lng: -0.128, region: "europe" },
   { pattern: /\b(eu-startups|eu startups)\b/i, label: "Barcelona, Spain", lat: 41.388, lng: 2.17, region: "europe" },
+  { pattern: /\b(the decoder)\b/i, label: "Germany", lat: 51.166, lng: 10.452, region: "europe" },
+  { pattern: /\b(artificial intelligence news)\b/i, label: "United Kingdom", lat: 54, lng: -2, region: "europe" },
+  { pattern: /\b(uktn|uk tech news)\b/i, label: "London, United Kingdom", lat: 51.507, lng: -0.128, region: "europe" },
   { pattern: /\b(itnews asia|it news asia)\b/i, label: "Singapore", lat: 1.352, lng: 103.82, region: "asia-pacific" },
+  { pattern: /\b(channel newsasia|cna asia)\b/i, label: "Singapore", lat: 1.352, lng: 103.82, region: "asia-pacific" },
   { pattern: /\b(inc42|indian express technology)\b/i, label: "New Delhi, India", lat: 28.614, lng: 77.209, region: "asia-pacific" },
   { pattern: /\b(techcabal|techpoint africa)\b/i, label: "Lagos, Nigeria", lat: 6.524, lng: 3.379, region: "middle-east-africa" },
   { pattern: /\b(it news africa)\b/i, label: "Johannesburg, South Africa", lat: -26.204, lng: 28.047, region: "middle-east-africa" },
@@ -397,7 +401,7 @@ function inferMarketLocation(item) {
       confidence: String(item.geo.confidence || "reported")
     }
     : null;
-  if (reportedGeo && reportedGeo.role !== "Regional publisher") return reportedGeo;
+  if (reportedGeo && !["Regional publisher", "Regional search"].includes(reportedGeo.role)) return reportedGeo;
 
   const subject = [item.title, item.summary].filter(Boolean).join(" ");
   const affectedMarket = MARKET_LOCATION_HINTS.find((hint) => hint.pattern.test(subject));
@@ -425,7 +429,7 @@ function marketPointHash(value) {
 
 function marketClusterPositions(entries) {
   const ordered = [...entries].sort((a, b) => marketPointHash(a.item.id) - marketPointHash(b.item.id));
-  const clusterRadius = Math.min(1.8, 0.24 + Math.sqrt(ordered.length) * 0.21);
+  const clusterRadius = Math.min(4.2, 0.36 + Math.sqrt(ordered.length) * 0.46);
   return ordered.map((entry, index) => {
     if (ordered.length === 1) return { entry, lat: entry.geo.lat, lng: entry.geo.lng };
     const angle = (index * 137.508 + marketPointHash(entry.item.id) % 31) * Math.PI / 180;
@@ -471,7 +475,7 @@ function buildMarketGlobePoints(items) {
         originLat: geo.lat,
         originLng: geo.lng,
         fresh,
-        markerRadius: fresh ? 0.22 : 0.17,
+        markerRadius: fresh ? 0.18 : 0.135,
         barAltitude: Math.min(0.12, 0.045 + Math.max(0, Number(item.score || 0)) / 1400),
         color: marketCategoryColor(item.category)
       };
