@@ -189,7 +189,7 @@ const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260717-11";
+const CACHE_VERSION = "20260717-12";
 const STORE_KEY = "signal-scout:archive:v1";
 
 function decodeEntities(value = "") {
@@ -614,6 +614,7 @@ export async function onRequestGet(context) {
     };
   });
   const feedSuccesses = sourceHealth.filter((source) => source.status === "live").length;
+  const globalIndexHealthy = sourceHealth.some((source) => source.name === "GDELT Global News Index" && source.status === "live");
   const freshItems = merged.filter((item) => now - new Date(item.publishedAt).getTime() <= 24 * 36e5).length;
 
   const response = jsonResponse({
@@ -637,7 +638,7 @@ export async function onRequestGet(context) {
   });
 
   try {
-    waitUntil(caches.default.put(cacheKey, response.clone()));
+    if (globalIndexHealthy) waitUntil(caches.default.put(cacheKey, response.clone()));
   } catch {
     // Returning a fresh response is more important than edge cache availability.
   }
