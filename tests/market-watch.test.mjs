@@ -16,10 +16,19 @@ test("platform-owned feeds carry their platform into parsed items", () => {
   const [item] = parseFeed(xml, {
     name: "CrewAI Releases",
     weight: 8,
-    platforms: ["CrewAI"]
+    platforms: ["CrewAI"],
+    geo: {
+      label: "London, United Kingdom",
+      lat: 51.507,
+      lng: -0.128,
+      region: "europe",
+      role: "Regional publisher",
+      confidence: "source"
+    }
   });
 
   assert.deepEqual(item.platforms, ["CrewAI"]);
+  assert.equal(item.geo.region, "europe");
 });
 
 test("platform-owned repository releases are excluded", () => {
