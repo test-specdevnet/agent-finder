@@ -402,6 +402,31 @@ function marketCategoryColor(category) {
   return getComputedStyle(document.documentElement).getPropertyValue(property).trim() || "#ff2f88";
 }
 
+function marketPointHash(value) {
+  let hash = 2166136261;
+  for (const character of String(value)) {
+    hash ^= character.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+function marketClusterPositions(entries) {
+  const ordered = [...entries].sort((a, b) => marketPointHash(a.item.id) - marketPointHash(b.item.id));
+  const clusterRadius = Math.min(1.8, 0.24 + Math.sqrt(ordered.length) * 0.21);
+  return ordered.map((entry, index) => {
+    if (ordered.length === 1) return { entry, lat: entry.geo.lat, lng: entry.geo.lng };
+    const angle = (index * 137.508 + marketPointHash(entry.item.id) % 31) * Math.PI / 180;
+    const radius = clusterRadius * Math.sqrt((index + 0.35) / ordered.length);
+    const longitudeScale = Math.max(0.35, Math.cos(entry.geo.lat * Math.PI / 180));
+    return {
+      entry,
+      lat: entry.geo.lat + Math.sin(angle) * radius,
+      lng: entry.geo.lng + Math.cos(angle) * radius / longitudeScale
+    };
+  });
+}
+
 function buildMarketGlobePoints(items) {
   const mapped = items
     .map((item) => ({ item, geo: inferMarketLocation(item) }))
@@ -413,30 +438,27 @@ function buildMarketGlobePoints(items) {
     groups.get(key).push(entry);
   });
 
-  return Array.from(groups.values()).map((entries) => {
-    entries.sort((a, b) => new Date(b.item.surfacedAt) - new Date(a.item.surfacedAt));
-    const { geo } = entries[0];
-    const itemsAtLocation = entries.map((entry) => entry.item);
-    const categoryCounts = itemsAtLocation.reduce((counts, item) => {
-      counts[item.category] = (counts[item.category] || 0) + 1;
-      return counts;
-    }, {});
-    const category = Object.keys(categoryCounts).reduce((leader, candidate) => {
-      return categoryCounts[candidate] > categoryCounts[leader] ? candidate : leader;
-    }, itemsAtLocation[0].category);
-    const count = itemsAtLocation.length;
-    const fresh = itemsAtLocation.some((item) => Date.now() - new Date(item.surfacedAt).getTime() <= 24 * 36e5);
-    return {
-      ...geo,
-      category,
-      items: itemsAtLocation,
-      latest: itemsAtLocation[0],
-      count,
-      fresh,
-      markerRadius: Math.min(0.55, 0.27 + Math.log2(count + 1) * 0.042),
-      barAltitude: Math.min(0.18, 0.035 + Math.log2(count + 1) * 0.024),
-      color: marketCategoryColor(category)
-    };
+  return Array.from(groups.values()).flatMap((entries) => {
+    const positions = marketClusterPositions(entries);
+    return positions.map(({ entry, lat, lng }, index) => {
+      const { item, geo } = entry;
+      const fresh = Date.now() - new Date(item.surfacedAt).getTime() <= 24 * 36e5;
+      return {
+        ...geo,
+        lat,
+        lng,
+        category: item.category,
+        items: [item],
+        latest: item,
+        count: 1,
+        clusterIndex: index + 1,
+        clusterSize: entries.length,
+        fresh,
+        markerRadius: fresh ? 0.22 : 0.17,
+        barAltitude: Math.min(0.12, 0.045 + Math.max(0, Number(item.score || 0)) / 1400),
+        color: marketCategoryColor(item.category)
+      };
+    });
   });
 }
 
@@ -506,7 +528,7 @@ function renderNewswire(archive) {
     return;
   }
 
-  els.marketNewswire.innerHTML = filtered.slice(0, 36).map((item) => `
+  els.marketNewswire.innerHTML = filtered.map((item) => `
     <a class="newswire-row" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">
       <time datetime="${escapeHtml(item.publishedAt)}"><strong>${formatRelativeTime(item.publishedAt)}</strong><small>${marketDate(item.publishedAt)}</small></time>
       <span class="newswire-category category-${item.category}">${labelize(item.category)}</span>
@@ -543,7 +565,7 @@ function renderGlobeInspector(point) {
 }
 
 function marketPointLabel(point) {
-  return `<div style="max-width:260px;padding:8px 10px;color:#fbfbff;background:rgba(7,8,16,.92);border:1px solid rgba(255,255,255,.18);border-radius:5px;font:600 11px/1.4 Inter,system-ui,sans-serif"><strong style="display:block;color:${escapeHtml(point.color)}">${escapeHtml(point.label)}</strong><span>${escapeHtml(point.latest.title)}</span><small style="display:block;margin-top:4px;opacity:.65">${point.count} signal${point.count === 1 ? "" : "s"} / ${escapeHtml(point.latest.source)} / ${formatRelativeTime(point.latest.surfacedAt)}</small></div>`;
+  return `<div style="max-width:260px;padding:8px 10px;color:#fbfbff;background:rgba(7,8,16,.92);border:1px solid rgba(255,255,255,.18);border-radius:5px;font:600 11px/1.4 Inter,system-ui,sans-serif"><strong style="display:block;color:${escapeHtml(point.color)}">${escapeHtml(point.label)}</strong><span>${escapeHtml(point.latest.title)}</span><small style="display:block;margin-top:4px;opacity:.65">Signal ${point.clusterIndex} of ${point.clusterSize} here / ${escapeHtml(point.latest.source)} / ${formatRelativeTime(point.latest.surfacedAt)}</small></div>`;
 }
 
 function marketCountryId(country) {
@@ -624,8 +646,8 @@ function renderMarketGlobe(items) {
   marketGlobePoints = buildMarketGlobePoints(filtered).sort((a, b) => {
     return new Date(b.latest.surfacedAt) - new Date(a.latest.surfacedAt) || b.count - a.count;
   });
-  const mappedSignals = marketGlobePoints.reduce((total, point) => total + point.count, 0);
-  els.globeMappedCount.textContent = `${mappedSignals} signals / ${marketGlobePoints.length} market locations`;
+  const mappedLocations = new Set(marketGlobePoints.map((point) => point.label.toLowerCase())).size;
+  els.globeMappedCount.textContent = `${marketGlobePoints.length} signal bars / ${mappedLocations} locations`;
   els.marketGlobeCanvas.dataset.pointCount = String(marketGlobePoints.length);
   renderGlobeInspector(marketGlobePoints[0]);
 
@@ -686,7 +708,7 @@ async function setupMarketGlobe() {
       .pointColor("color")
       .pointRadius("markerRadius")
       .pointAltitude("barAltitude")
-      .pointResolution(14)
+      .pointResolution(10)
       .pointsTransitionDuration(120)
       .pointsMerge(false)
       .pointLabel(marketPointLabel)
@@ -747,7 +769,11 @@ function renderMarketWatch() {
   renderMarketGlobe(sorted);
   setMarketView(state.market.view);
 
-  els.thoughtCount.textContent = featured.length ? `${fresh.length} fresh signal${fresh.length === 1 ? "" : "s"}` : "Scanning the market";
+  els.thoughtCount.textContent = featured.length
+    ? (fresh.length > featured.length
+        ? `${featured.length} of ${fresh.length} fresh signals`
+        : `${fresh.length} fresh signal${fresh.length === 1 ? "" : "s"}`)
+    : "Scanning the market";
   els.liveInsightCount.textContent = `${fresh.length} fresh insight${fresh.length === 1 ? "" : "s"}`;
   els.marketStatusLabel.textContent = live ? `Signal Scout live / ${String(agent.mode || "agent-assisted").replace("-", " ")}` : "Signal Scout ready";
   els.marketStatusDot.classList.toggle("online", live);
