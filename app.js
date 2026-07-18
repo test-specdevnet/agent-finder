@@ -398,7 +398,8 @@ function inferMarketLocation(item) {
       lng: Number(item.geo.lng),
       region: String(item.geo.region || "global"),
       role: String(item.geo.role || "Reported location"),
-      confidence: String(item.geo.confidence || "reported")
+      confidence: String(item.geo.confidence || "reported"),
+      spread: Number(item.geo.spread || 0)
     }
     : null;
   if (reportedGeo && !["Regional publisher", "Regional search"].includes(reportedGeo.role)) return reportedGeo;
@@ -429,7 +430,9 @@ function marketPointHash(value) {
 
 function marketClusterPositions(entries) {
   const ordered = [...entries].sort((a, b) => marketPointHash(a.item.id) - marketPointHash(b.item.id));
-  const clusterRadius = Math.min(4.2, 0.36 + Math.sqrt(ordered.length) * 0.46);
+  const countryLevel = ordered[0]?.geo.role === "Source country";
+  const spreadLimit = countryLevel ? Math.max(1.2, Number(ordered[0]?.geo.spread || 6)) : 4.2;
+  const clusterRadius = Math.min(spreadLimit, 0.36 + Math.sqrt(ordered.length) * (countryLevel ? 0.9 : 0.46));
   return ordered.map((entry, index) => {
     if (ordered.length === 1) return { entry, lat: entry.geo.lat, lng: entry.geo.lng };
     const angle = (index * 137.508 + marketPointHash(entry.item.id) % 31) * Math.PI / 180;
@@ -670,6 +673,16 @@ function renderMarketGlobe(items) {
   const mappedLocations = new Set(marketGlobePoints.map((point) => point.label.toLowerCase())).size;
   els.globeMappedCount.textContent = `${marketGlobePoints.length} signal bars / ${mappedLocations} locations`;
   els.marketGlobeCanvas.dataset.pointCount = String(marketGlobePoints.length);
+  const regionCounts = marketGlobePoints.reduce((counts, point) => {
+    counts[point.region] = (counts[point.region] || 0) + 1;
+    return counts;
+  }, {});
+  Array.from(els.marketRegion.options).forEach((option) => {
+    const baseLabel = option.dataset.baseLabel || option.textContent.replace(/\s+\(\d+\)$/, "");
+    option.dataset.baseLabel = baseLabel;
+    const count = option.value === "global" ? marketGlobePoints.length : (regionCounts[option.value] || 0);
+    option.textContent = `${baseLabel} (${count})`;
+  });
   renderGlobeInspector(marketGlobePoints[0]);
 
   if (!marketGlobe) return;

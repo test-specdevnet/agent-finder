@@ -82,9 +82,46 @@ const REGIONAL_FEEDS = [
   { name: "Disrupt Africa", url: "https://disruptafrica.com/feed/", weight: 8, geo: { label: "Cape Town, South Africa", lat: -33.925, lng: 18.424, region: "middle-east-africa", role: "Regional publisher", confidence: "source" } },
   { name: "Techpoint Africa", url: "https://techpoint.africa/feed/", weight: 8, geo: { label: "Lagos, Nigeria", lat: 6.524, lng: 3.379, region: "middle-east-africa", role: "Regional publisher", confidence: "source" } },
   { name: "Wamda Middle East", url: "https://www.wamda.com/feed", weight: 8, geo: { label: "Dubai, United Arab Emirates", lat: 25.205, lng: 55.271, region: "middle-east-africa", role: "Regional publisher", confidence: "source" } },
-  { name: "LatamList", url: "https://latamlist.com/feed/", weight: 8 },
+  { name: "LatamList", url: "https://latamlist.com/feed/", weight: 8, geo: { label: "Latin America", lat: -15, lng: -60, region: "latin-america", role: "Regional publisher", confidence: "source", spread: 8 } },
   { name: "Rest of World", url: "https://restofworld.org/feed/latest/", weight: 7 }
 ];
+
+// Country centers keep GDELT's publisher geography useful without claiming city-level precision.
+const SOURCE_COUNTRY_GEO = {
+  "United States": [39.5, -98.35, "north-america", 12], Canada: [56.13, -106.35, "north-america", 10],
+  Mexico: [23.63, -102.55, "latin-america", 8], Argentina: [-38.42, -63.62, "latin-america", 8], Bolivia: [-16.29, -63.59, "latin-america", 5],
+  Brazil: [-14.24, -51.93, "latin-america", 10], Chile: [-33.45, -70.67, "latin-america", 5], Colombia: [4.57, -74.3, "latin-america", 5],
+  "Costa Rica": [9.75, -83.75, "latin-america", 3], Ecuador: [-1.83, -78.18, "latin-america", 4], Guatemala: [15.78, -90.23, "latin-america", 3],
+  Panama: [8.54, -80.78, "latin-america", 3], Peru: [-9.19, -75.02, "latin-america", 6], Uruguay: [-32.52, -55.77, "latin-america", 3],
+  Venezuela: [6.42, -66.59, "latin-america", 5],
+  "United Kingdom": [54, -2, "europe", 4], Ireland: [53.14, -7.69, "europe", 3], France: [46.23, 2.21, "europe", 5],
+  Germany: [51.17, 10.45, "europe", 4], Spain: [40.46, -3.75, "europe", 5], Portugal: [39.4, -8.22, "europe", 3],
+  Italy: [41.87, 12.57, "europe", 4], Belgium: [50.5, 4.47, "europe", 2], Netherlands: [52.13, 5.29, "europe", 2],
+  Luxembourg: [49.82, 6.13, "europe", 1.2], Switzerland: [46.82, 8.23, "europe", 2], Austria: [47.52, 14.55, "europe", 3],
+  Denmark: [56.26, 9.5, "europe", 2], Norway: [60.47, 8.47, "europe", 5], Sweden: [60.13, 18.64, "europe", 5],
+  Finland: [61.92, 25.75, "europe", 4], Iceland: [64.96, -19.02, "europe", 3], Estonia: [58.6, 25.01, "europe", 2],
+  Latvia: [56.88, 24.6, "europe", 2], Lithuania: [55.17, 23.88, "europe", 2], Poland: [51.92, 19.15, "europe", 4],
+  Czechia: [49.82, 15.47, "europe", 2.5], "Czech Republic": [49.82, 15.47, "europe", 2.5], Slovakia: [48.67, 19.7, "europe", 2],
+  Hungary: [47.16, 19.5, "europe", 2.5], Slovenia: [46.15, 14.995, "europe", 1.5], Croatia: [45.1, 15.2, "europe", 2.5],
+  Serbia: [44.02, 21.01, "europe", 2.5], Romania: [45.94, 24.97, "europe", 3.5], Bulgaria: [42.73, 25.49, "europe", 3],
+  Greece: [39.07, 21.82, "europe", 3], Ukraine: [48.38, 31.17, "europe", 6], Moldova: [47.41, 28.37, "europe", 2],
+  Turkey: [38.96, 35.24, "middle-east-africa", 6], Russia: [61.52, 60, "europe", 12],
+  Australia: [-25.27, 133.78, "asia-pacific", 12], "New Zealand": [-40.9, 174.89, "asia-pacific", 5], China: [35.86, 104.2, "asia-pacific", 10],
+  "Hong Kong": [22.32, 114.17, "asia-pacific", 1.5], Taiwan: [23.7, 121, "asia-pacific", 2.5], Japan: [36.2, 138.25, "asia-pacific", 5],
+  "South Korea": [35.91, 127.77, "asia-pacific", 3], "Republic of Korea": [35.91, 127.77, "asia-pacific", 3], India: [20.59, 78.96, "asia-pacific", 9],
+  Pakistan: [30.38, 69.35, "asia-pacific", 7], Bangladesh: [23.68, 90.36, "asia-pacific", 3], "Sri Lanka": [7.87, 80.77, "asia-pacific", 2.5],
+  Nepal: [28.39, 84.12, "asia-pacific", 3], Singapore: [1.35, 103.82, "asia-pacific", 1.2], Malaysia: [4.21, 101.98, "asia-pacific", 4],
+  Indonesia: [-0.79, 113.92, "asia-pacific", 9], Philippines: [12.88, 121.77, "asia-pacific", 5], Thailand: [15.87, 100.99, "asia-pacific", 5],
+  Vietnam: [14.06, 108.28, "asia-pacific", 5],
+  "South Africa": [-30.56, 22.94, "middle-east-africa", 7], Nigeria: [9.08, 8.68, "middle-east-africa", 6], Kenya: [-0.02, 37.91, "middle-east-africa", 5],
+  Ghana: [7.95, -1.02, "middle-east-africa", 4], Egypt: [26.82, 30.8, "middle-east-africa", 6], Ethiopia: [9.15, 40.49, "middle-east-africa", 6],
+  Morocco: [31.79, -7.09, "middle-east-africa", 5], Algeria: [28.03, 1.66, "middle-east-africa", 7], Tunisia: [33.89, 9.54, "middle-east-africa", 4],
+  Rwanda: [-1.94, 29.87, "middle-east-africa", 2], Senegal: [14.5, -14.45, "middle-east-africa", 4], Tanzania: [-6.37, 34.89, "middle-east-africa", 6],
+  Uganda: [1.37, 32.29, "middle-east-africa", 4], Zambia: [-13.13, 27.85, "middle-east-africa", 5], Zimbabwe: [-19.02, 29.15, "middle-east-africa", 5],
+  Israel: [31.05, 34.85, "middle-east-africa", 3], Jordan: [30.59, 36.24, "middle-east-africa", 4], Lebanon: [33.85, 35.86, "middle-east-africa", 2],
+  "Saudi Arabia": [23.89, 45.08, "middle-east-africa", 7], "United Arab Emirates": [23.42, 53.85, "middle-east-africa", 4], Qatar: [25.35, 51.18, "middle-east-africa", 1.5],
+  Bahrain: [26.07, 50.56, "middle-east-africa", 1.2], Kuwait: [29.31, 47.48, "middle-east-africa", 2], Oman: [21.47, 55.98, "middle-east-africa", 5]
+};
 
 const FEEDS = [
   { name: "OpenAI", url: "https://openai.com/news/rss.xml", weight: 10 },
@@ -128,16 +165,6 @@ const FEEDS = [
   { name: "Olas Open Autonomy Releases", url: "https://github.com/valory-xyz/open-autonomy/releases.atom", weight: 8, platforms: ["Olas"], release: true }
 ];
 
-const QUERY_PLATFORMS = [
-  "OpenAI Frontier", "Gemini Enterprise Agent Platform", "Microsoft Agent Platform", "Amazon Bedrock AgentCore",
-  "Agentforce", "ServiceNow AI Agent Platform", "watsonx Orchestrate", "SAP Joule Studio",
-  "Snowflake Cortex Agents", "UiPath Agentic Automation", "LangChain", "CrewAI",
-  "LlamaIndex", "Cloudflare Agents", "Claude Agent SDK", "Vercel AI SDK",
-  "n8n", "Zapier AI", "Relevance AI", "Voiceflow",
-  "Botpress", "Vapi", "ElevenLabs Agents Platform", "Sierra Agent OS",
-  "Virtuals Protocol", "Coinbase AgentKit", "elizaOS", "Dify"
-];
-
 const AGENT_PATTERN = /\b(ai agents?|agentic|agent platform|agent builder|agent sdk|multi-agent|autonomous agents?|autonomous ai|software agents?|coding agents?|voice agents?|enterprise agents?|agent workflows?|agent runtime|digital workers?|ai copilots?|agentic enterprise|agentic commerce|agentcore|copilot studio|agentforce|agentkit|agentos)\b/i;
 const MAX_ITEM_AGE_DAYS = 90;
 const MAX_FEED_CHARS = 2_000_000;
@@ -145,7 +172,7 @@ const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260717-9";
+const CACHE_VERSION = "20260717-10";
 const STORE_KEY = "signal-scout:archive:v1";
 
 function decodeEntities(value = "") {
@@ -284,7 +311,8 @@ function normalizeItem(raw, now = Date.now()) {
         lng: Number(raw.geo.lng),
         region: cleanText(raw.geo.region) || "global",
         role: cleanText(raw.geo.role) || "Reported location",
-        confidence: cleanText(raw.geo.confidence) || "reported"
+        confidence: cleanText(raw.geo.confidence) || "reported",
+        ...(Number.isFinite(Number(raw.geo.spread)) ? { spread: Number(raw.geo.spread) } : {})
       }
     : null;
   return {
@@ -379,39 +407,70 @@ async function fetchText(url, headers = {}, timeoutMs = 8500) {
   }
 }
 
-function newsSearchFeeds() {
-  const chunks = [];
-  for (let index = 0; index < QUERY_PLATFORMS.length; index += 4) chunks.push(QUERY_PLATFORMS.slice(index, index + 4));
-  const platformFeeds = chunks.map((names, index) => {
-    const platforms = names.map((name) => `"${name}"`).join(" OR ");
-    const query = `(${platforms}) ("AI agent" OR agentic OR "agent platform")`;
+function sourceCountryGeo(country) {
+  const values = SOURCE_COUNTRY_GEO[cleanText(country)];
+  if (!values) return null;
+  const [lat, lng, region, spread] = values;
+  return {
+    label: cleanText(country),
+    lat,
+    lng,
+    region,
+    role: "Source country",
+    confidence: "news index",
+    spread
+  };
+}
+
+function parseGdeltArticles(payload, source = {}) {
+  const articles = Array.isArray(payload?.articles) ? payload.articles : [];
+  return articles.map((article) => {
+    const title = cleanText(article.title);
+    const url = cleanText(article.url);
+    const country = cleanText(article.sourcecountry);
+    if (!title || !url || /\?page=\d+|\/?#/.test(url)) return null;
+    const dateMatch = cleanText(article.seendate).match(/^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
+    const publishedAt = dateMatch
+      ? `${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}T${dateMatch[4]}:${dateMatch[5]}:${dateMatch[6]}Z`
+      : article.seendate;
     return {
-      name: `Agent market search ${index + 1}`,
-      url: `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=en-US&cc=US`,
-      weight: 6
+      title,
+      description: `Global news coverage matched to AI agents, agent platforms, or agentic systems${country ? ` from ${country}` : ""}.`,
+      url,
+      source: cleanText(article.domain) || source.name || "GDELT Global News Index",
+      publishedAt,
+      sourceWeight: source.weight || 7,
+      geo: sourceCountryGeo(country)
     };
+  }).filter(Boolean);
+}
+
+function globalNewsSources() {
+  const params = new URLSearchParams({
+    query: '("AI agent" OR agentic OR "agent platform" OR "autonomous agent" OR "digital worker")',
+    mode: "ArtList",
+    maxrecords: "100",
+    format: "json",
+    sort: "DateDesc",
+    timespan: "7d"
   });
-  const regionalSearches = [
-    { name: "Europe agent market search", language: "en-GB", country: "GB", markets: "Europe OR European OR Britain OR Germany OR France OR Netherlands OR Spain OR Italy OR Sweden", geo: { label: "Europe market coverage", lat: 50.85, lng: 4.352, region: "europe", role: "Regional search", confidence: "query" } },
-    { name: "Asia-Pacific agent market search", language: "en-SG", country: "SG", markets: "Asia OR Singapore OR India OR Japan OR Korea OR China OR Indonesia OR Australia", geo: { label: "Asia-Pacific market coverage", lat: 15, lng: 105, region: "asia-pacific", role: "Regional search", confidence: "query" } },
-    { name: "Africa agent market search", language: "en-ZA", country: "ZA", markets: "Africa OR Nigeria OR Kenya OR Ghana OR Egypt OR South Africa", geo: { label: "Africa market coverage", lat: 1, lng: 20, region: "middle-east-africa", role: "Regional search", confidence: "query" } },
-    { name: "Middle East agent market search", language: "en-AE", country: "AE", markets: "Middle East OR UAE OR Saudi Arabia OR Israel OR Qatar", geo: { label: "Middle East market coverage", lat: 25.205, lng: 55.271, region: "middle-east-africa", role: "Regional search", confidence: "query" } },
-    { name: "Latin America agent market search", language: "en-US", country: "US", markets: "Latin America OR Brazil OR Mexico OR Argentina OR Chile OR Colombia", geo: { label: "Latin America market coverage", lat: -15, lng: -60, region: "latin-america", role: "Regional search", confidence: "query" } }
-  ].map((region) => {
-    const query = `("AI agent" OR agentic OR "agent platform" OR "digital worker") (${region.markets})`;
-    return {
-      name: region.name,
-      url: `https://www.bing.com/news/search?q=${encodeURIComponent(query)}&format=rss&setlang=${region.language}&cc=${region.country}`,
-      weight: 7,
-      geo: region.geo
-    };
-  });
-  return platformFeeds.concat(regionalSearches);
+  return [{
+    name: "GDELT Global News Index",
+    url: `https://api.gdeltproject.org/api/v2/doc/doc?${params}`,
+    weight: 7,
+    kind: "gdelt",
+    timeoutMs: 20000
+  }];
 }
 
 async function collectFeed(feed) {
   const xml = await fetchText(feed.url, { Accept: "application/rss+xml, application/atom+xml, application/xml, text/xml" }, feed.timeoutMs || 8500);
   return parseFeed(xml, feed);
+}
+
+async function collectGdelt(source) {
+  const payload = JSON.parse(await fetchText(source.url, { Accept: "application/json" }, source.timeoutMs || 20000));
+  return parseGdeltArticles(payload, source);
 }
 
 async function collectX(token) {
@@ -505,8 +564,8 @@ export async function onRequestGet(context) {
     // Cache API is unavailable in some local Pages emulators.
   }
 
-  const sources = FEEDS.concat(newsSearchFeeds()).filter((feed) => !feed.release);
-  const tasks = sources.map((feed) => collectFeed(feed));
+  const sources = FEEDS.concat(globalNewsSources()).filter((feed) => !feed.release);
+  const tasks = sources.map((source) => source.kind === "gdelt" ? collectGdelt(source) : collectFeed(source));
   tasks.push(collectX(env.X_BEARER_TOKEN));
   const [results, storedItems] = await Promise.all([
     Promise.allSettled(tasks),
@@ -571,4 +630,4 @@ export async function onRequestGet(context) {
   return response;
 }
 
-export { categorize, dedupe, isRepositoryChurn, matchPlatforms, newsSearchFeeds, normalizeItem, parseFeed, selectDiverseItems };
+export { categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, selectDiverseItems, sourceCountryGeo };
