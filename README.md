@@ -27,7 +27,7 @@ Model and coding-agent benchmarks remain in the source ledger so model capabilit
 - `data.js` contains the source catalog and platform records.
 - `market-data.js` provides verified archive context while the first live sweep loads.
 - `app.js` handles filtering, requirement matching, comparison, profiles, source views, geographic signal inference, and Data Steward rules.
-- `functions/api/market-watch.js` combines direct official/news feeds, a global 24-hour index, and 14 multilingual regional searches at `/api/market-watch`, balances coverage across sources and platforms, reports adapter health, and caches healthy sweeps for five minutes at the edge.
+- `functions/api/market-watch.js` combines direct official/news feeds with regional publishers across all five market regions at `/api/market-watch`, applies multilingual matching, balances coverage across sources and platforms, reports adapter health, and caches healthy sweeps for five minutes at the edge.
 - `.github/workflows/signal-scout.yml` wakes the collector every five minutes even when nobody has AgentFinder open.
 - `vendor/globe.gl.min.js` is a pinned Globe.GL 2.46.1 build used for the Three.js market globe.
 - `assets/world-countries.geojson` contains Natural Earth 1:110m country boundaries.
@@ -47,7 +47,7 @@ Market Watch works immediately with public-source discovery plus deterministic m
 
 For a persistent rolling archive, create a Workers KV namespace and bind it to the Pages project as `SIGNAL_STORE`. Signal Scout continues to run without this binding, but its history remains edge-only and may be evicted. With KV attached, every scheduled sweep merges newly discovered items into a 60-day archive.
 
-Signal Scout polls its same-origin endpoint every five minutes while the app is open. The GitHub schedule performs an independent sweep every five minutes. Coverage comes from publisher feeds, a 24-hour global news index, and localized searches across all five market regions.
+Signal Scout polls its same-origin endpoint every five minutes while the app is open. The GitHub schedule performs an independent sweep every five minutes. Coverage comes from official sources and direct regional publishers across all five market regions.
 
 Only signals surfaced within the last 24 hours appear as bars on the globe. Older verified records remain available in List view until archive retention removes them; they never count toward the live 3D market view.
 

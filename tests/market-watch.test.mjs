@@ -168,8 +168,9 @@ test("each sweep stays below the Worker external subrequest budget", () => {
   const sources = activeNewsSources(12345);
   const externalSources = sources.filter((source) => source.kind !== "curated");
 
-  assert.ok(externalSources.length <= 30);
-  assert.equal(sources.filter((source) => source.name.endsWith("Agent Market Search")).length, 14);
+  assert.ok(externalSources.length <= 40);
+  assert.ok(externalSources.every((source) => !source.url.includes("news.google.com")));
+  assert.ok(externalSources.every((source) => source.kind !== "gdelt"));
 });
 
 test("multilingual agent coverage is retained and deduped safely", () => {

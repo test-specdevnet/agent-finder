@@ -82,6 +82,7 @@ const REGIONAL_FEEDS = [
   { name: "Disrupt Africa", url: "https://disruptafrica.com/feed/", weight: 8, geo: { label: "Cape Town, South Africa", lat: -33.925, lng: 18.424, region: "middle-east-africa", role: "Regional publisher", confidence: "source" } },
   { name: "Techpoint Africa", url: "https://techpoint.africa/feed/", weight: 8, geo: { label: "Lagos, Nigeria", lat: 6.524, lng: 3.379, region: "middle-east-africa", role: "Regional publisher", confidence: "source" } },
   { name: "Wamda Middle East", url: "https://www.wamda.com/feed", weight: 8, geo: { label: "Dubai, United Arab Emirates", lat: 25.205, lng: 55.271, region: "middle-east-africa", role: "Regional publisher", confidence: "source" } },
+  { name: "AI in Arabia", url: "https://aiinarabia.com/rss.xml", weight: 8, geo: { label: "Middle East and North Africa", lat: 25.205, lng: 45.271, region: "middle-east-africa", role: "Regional publisher", confidence: "source", spread: 9 } },
   { name: "LatamList", url: "https://latamlist.com/feed/", weight: 8, geo: { label: "Latin America", lat: -15, lng: -60, region: "latin-america", role: "Regional publisher", confidence: "source", spread: 8 } },
   { name: "LatamList Agent Search", url: "https://latamlist.com/?s=AI+agent&feed=rss2", weight: 8, geo: { label: "Latin America", lat: -15, lng: -60, region: "latin-america", role: "Regional publisher", confidence: "source", spread: 8 } },
   { name: "Nearshore Americas", url: "https://nearshoreamericas.com/feed/", weight: 8, geo: { label: "Latin America", lat: -15, lng: -60, region: "latin-america", role: "Regional publisher", confidence: "source", spread: 8 } },
@@ -548,12 +549,7 @@ function globalNewsSources() {
 
 function activeNewsSources(bucket = 0) {
   const eligibleFeeds = FEEDS.filter((feed) => !feed.release);
-  const coreFeeds = eligibleFeeds.filter((feed) => CORE_FEED_NAMES.has(feed.name));
-  const rotatingFeeds = eligibleFeeds.filter((feed) => !CORE_FEED_NAMES.has(feed.name));
-  const rotationSize = Math.min(5, rotatingFeeds.length);
-  const rotationStart = rotatingFeeds.length ? (bucket * rotationSize) % rotatingFeeds.length : 0;
-  const activeRotatingFeeds = Array.from({ length: rotationSize }, (_, index) => rotatingFeeds[(rotationStart + index) % rotatingFeeds.length]);
-  return coreFeeds.concat(activeRotatingFeeds, globalNewsSources(), regionalNewsSources(), CURATED_REGIONAL_SOURCES);
+  return eligibleFeeds.concat(CURATED_REGIONAL_SOURCES);
 }
 
 async function collectFeed(feed) {
