@@ -683,6 +683,7 @@ function renderMarketGlobe(items) {
     const count = option.value === "global" ? marketGlobePoints.length : (regionCounts[option.value] || 0);
     option.textContent = `${baseLabel} (${count})`;
   });
+  if (marketGlobe) updateGlobePointOfViewLabel(marketGlobe.pointOfView());
   renderGlobeInspector(marketGlobePoints[0]);
 
   if (!marketGlobe) return;
