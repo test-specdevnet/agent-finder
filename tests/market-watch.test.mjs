@@ -22,18 +22,18 @@ test("platform-owned feeds carry their platform into parsed items", () => {
   assert.deepEqual(item.platforms, ["CrewAI"]);
 });
 
-test("platform-owned releases remain relevant without generic agent wording", () => {
+test("platform-owned repository releases are excluded", () => {
   const item = normalizeItem({
     title: "Version 1.4.0",
     description: "Reliability and runtime improvements.",
     url: "https://example.com/releases/1.4.0",
     source: "CrewAI Releases",
     publishedAt: "2026-07-17T12:00:00Z",
-    platforms: ["CrewAI"]
+    platforms: ["CrewAI"],
+    release: true
   }, Date.parse("2026-07-17T13:00:00Z"));
 
-  assert.ok(item);
-  assert.deepEqual(item.platforms, ["CrewAI"]);
+  assert.equal(item, null);
 });
 
 test("unrelated generic feed items are still rejected", () => {
@@ -58,7 +58,7 @@ test("a vendor mention alone does not make a generic story agentic", () => {
   assert.equal(item, null);
 });
 
-test("routine releases rank below current platform news", () => {
+test("repository releases and commits are filtered without suppressing product news", () => {
   const now = Date.parse("2026-07-17T13:00:00Z");
   const release = normalizeItem({
     title: "1.15.4",
@@ -70,17 +70,26 @@ test("routine releases rank below current platform news", () => {
     platforms: ["CrewAI"],
     release: true
   }, now);
+  const commit = normalizeItem({
+    title: "fix(runtime): retry agent tool calls",
+    description: "Agent runtime maintenance.",
+    url: "https://github.com/example/agent-runtime/commit/abc123",
+    source: "Repository activity",
+    publishedAt: "2026-07-17T12:00:00Z",
+    platforms: ["CrewAI"]
+  }, now);
   const news = normalizeItem({
-    title: "CrewAI launches governed AI agent platform controls",
+    title: "GitHub Copilot adds governed AI agent platform controls",
     description: "The platform added production governance and observability.",
-    url: "https://example.com/news/governed-deployment",
-    source: "Market News",
+    url: "https://github.blog/changelog/2026-07-17-governed-agent-deployment/",
+    source: "GitHub Changelog",
     publishedAt: "2026-07-17T12:00:00Z",
     sourceWeight: 7
   }, now);
 
-  assert.ok(news.score > release.score);
-  assert.equal(release.category, "product");
+  assert.equal(release, null);
+  assert.equal(commit, null);
+  assert.ok(news);
 });
 
 test("dedupe keeps the first copy of a repeated story", () => {

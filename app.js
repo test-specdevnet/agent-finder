@@ -117,7 +117,6 @@ let marketGlobePoints = [];
 let marketGlobePolygons = [];
 let marketGlobeResizeObserver;
 let hoveredMarketCountryId = "";
-const marketCountryLocationCache = new Map();
 
 function escapeHtml(value) {
   return String(value)
@@ -312,6 +311,13 @@ const MARKET_REGIONS = {
 const MARKET_LOCATION_HINTS = [
   { pattern: /\b(germany|german|berlin|munich)\b/i, label: "Berlin, Germany", lat: 52.52, lng: 13.405, region: "europe" },
   { pattern: /\b(france|french|paris)\b/i, label: "Paris, France", lat: 48.857, lng: 2.352, region: "europe" },
+  { pattern: /\b(netherlands|dutch|amsterdam)\b/i, label: "Amsterdam, Netherlands", lat: 52.367, lng: 4.904, region: "europe" },
+  { pattern: /\b(switzerland|swiss|zurich|geneva)\b/i, label: "Zurich, Switzerland", lat: 47.376, lng: 8.541, region: "europe" },
+  { pattern: /\b(sweden|swedish|stockholm)\b/i, label: "Stockholm, Sweden", lat: 59.329, lng: 18.069, region: "europe" },
+  { pattern: /\b(spain|spanish|madrid|barcelona)\b/i, label: "Madrid, Spain", lat: 40.417, lng: -3.704, region: "europe" },
+  { pattern: /\b(italy|italian|rome|milan)\b/i, label: "Milan, Italy", lat: 45.464, lng: 9.19, region: "europe" },
+  { pattern: /\b(ireland|irish|dublin)\b/i, label: "Dublin, Ireland", lat: 53.35, lng: -6.26, region: "europe" },
+  { pattern: /\b(poland|polish|warsaw)\b/i, label: "Warsaw, Poland", lat: 52.23, lng: 21.012, region: "europe" },
   { pattern: /\b(united kingdom|britain|british|london|uk market)\b/i, label: "London, United Kingdom", lat: 51.507, lng: -0.128, region: "europe" },
   { pattern: /\b(european union|european commission|eu market|across europe|in europe)\b/i, label: "Brussels, European Union", lat: 50.85, lng: 4.352, region: "europe" },
   { pattern: /\b(canada|canadian|toronto|montreal|vancouver)\b/i, label: "Toronto, Canada", lat: 43.653, lng: -79.383, region: "north-america" },
@@ -322,10 +328,27 @@ const MARKET_LOCATION_HINTS = [
   { pattern: /\b(australia|australian|sydney|melbourne)\b/i, label: "Sydney, Australia", lat: -33.869, lng: 151.209, region: "asia-pacific" },
   { pattern: /\b(china|chinese|beijing|shanghai|shenzhen)\b/i, label: "Beijing, China", lat: 39.904, lng: 116.407, region: "asia-pacific" },
   { pattern: /\b(south korea|korean|seoul)\b/i, label: "Seoul, South Korea", lat: 37.566, lng: 126.978, region: "asia-pacific" },
+  { pattern: /\b(taiwan|taiwanese|taipei)\b/i, label: "Taipei, Taiwan", lat: 25.033, lng: 121.565, region: "asia-pacific" },
+  { pattern: /\b(hong kong)\b/i, label: "Hong Kong", lat: 22.319, lng: 114.169, region: "asia-pacific" },
+  { pattern: /\b(indonesia|indonesian|jakarta)\b/i, label: "Jakarta, Indonesia", lat: -6.208, lng: 106.846, region: "asia-pacific" },
+  { pattern: /\b(malaysia|malaysian|kuala lumpur)\b/i, label: "Kuala Lumpur, Malaysia", lat: 3.139, lng: 101.687, region: "asia-pacific" },
+  { pattern: /\b(thailand|thai|bangkok)\b/i, label: "Bangkok, Thailand", lat: 13.756, lng: 100.502, region: "asia-pacific" },
+  { pattern: /\b(vietnam|vietnamese|hanoi|ho chi minh)\b/i, label: "Ho Chi Minh City, Vietnam", lat: 10.824, lng: 106.63, region: "asia-pacific" },
+  { pattern: /\b(philippines|filipino|manila)\b/i, label: "Manila, Philippines", lat: 14.6, lng: 120.984, region: "asia-pacific" },
+  { pattern: /\b(new zealand|auckland)\b/i, label: "Auckland, New Zealand", lat: -36.851, lng: 174.764, region: "asia-pacific" },
   { pattern: /\b(brazil|brazilian|sao paulo)\b/i, label: "Sao Paulo, Brazil", lat: -23.551, lng: -46.633, region: "latin-america" },
+  { pattern: /\b(mexico|mexican|mexico city)\b/i, label: "Mexico City, Mexico", lat: 19.433, lng: -99.133, region: "latin-america" },
+  { pattern: /\b(argentina|argentine|buenos aires)\b/i, label: "Buenos Aires, Argentina", lat: -34.604, lng: -58.382, region: "latin-america" },
+  { pattern: /\b(chile|chilean|santiago)\b/i, label: "Santiago, Chile", lat: -33.449, lng: -70.669, region: "latin-america" },
+  { pattern: /\b(colombia|colombian|bogota)\b/i, label: "Bogota, Colombia", lat: 4.711, lng: -74.072, region: "latin-america" },
   { pattern: /\b(latin america|latam)\b/i, label: "Latin America", lat: -12.047, lng: -77.043, region: "latin-america" },
   { pattern: /\b(united arab emirates|uae|dubai|abu dhabi)\b/i, label: "Dubai, United Arab Emirates", lat: 25.205, lng: 55.271, region: "middle-east-africa" },
+  { pattern: /\b(saudi arabia|saudi|riyadh)\b/i, label: "Riyadh, Saudi Arabia", lat: 24.714, lng: 46.675, region: "middle-east-africa" },
   { pattern: /\b(israel|israeli|tel aviv)\b/i, label: "Tel Aviv, Israel", lat: 32.085, lng: 34.782, region: "middle-east-africa" },
+  { pattern: /\b(south africa|johannesburg|cape town)\b/i, label: "Johannesburg, South Africa", lat: -26.204, lng: 28.047, region: "middle-east-africa" },
+  { pattern: /\b(nigeria|nigerian|lagos)\b/i, label: "Lagos, Nigeria", lat: 6.524, lng: 3.379, region: "middle-east-africa" },
+  { pattern: /\b(kenya|kenyan|nairobi)\b/i, label: "Nairobi, Kenya", lat: -1.286, lng: 36.818, region: "middle-east-africa" },
+  { pattern: /\b(egypt|egyptian|cairo)\b/i, label: "Cairo, Egypt", lat: 30.044, lng: 31.236, region: "middle-east-africa" },
   { pattern: /\b(africa|african market)\b/i, label: "Africa", lat: -1.286, lng: 36.818, region: "middle-east-africa" }
 ];
 
@@ -379,160 +402,42 @@ function marketCategoryColor(category) {
   return getComputedStyle(document.documentElement).getPropertyValue(property).trim() || "#ff2f88";
 }
 
-function marketPointHash(value) {
-  let hash = 2166136261;
-  for (const character of String(value)) {
-    hash ^= character.charCodeAt(0);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-function marketFeaturePolygons(feature) {
-  const geometry = feature?.geometry;
-  if (!geometry?.coordinates) return [];
-  if (geometry.type === "Polygon") return [geometry.coordinates];
-  if (geometry.type === "MultiPolygon") return geometry.coordinates;
-  return [];
-}
-
-function marketRingContains(lng, lat, ring) {
-  let inside = false;
-  for (let index = 0, previous = ring.length - 1; index < ring.length; previous = index++) {
-    const currentPoint = ring[index];
-    const previousPoint = ring[previous];
-    const crosses = (currentPoint[1] > lat) !== (previousPoint[1] > lat)
-      && lng < ((previousPoint[0] - currentPoint[0]) * (lat - currentPoint[1]))
-        / ((previousPoint[1] - currentPoint[1]) || Number.EPSILON) + currentPoint[0];
-    if (crosses) inside = !inside;
-  }
-  return inside;
-}
-
-function marketFeatureContains(feature, lng, lat) {
-  return marketFeaturePolygons(feature).some((polygon) => {
-    if (!marketRingContains(lng, lat, polygon[0])) return false;
-    return !polygon.slice(1).some((hole) => marketRingContains(lng, lat, hole));
-  });
-}
-
-function marketCountryForLocation(geo) {
-  if (!marketGlobePolygons.length) return null;
-  const cacheKey = `${Number(geo.lat).toFixed(3)}:${Number(geo.lng).toFixed(3)}`;
-  if (marketCountryLocationCache.has(cacheKey)) return marketCountryLocationCache.get(cacheKey);
-  const country = marketGlobePolygons.find((feature) => marketFeatureContains(feature, geo.lng, geo.lat)) || null;
-  marketCountryLocationCache.set(cacheKey, country);
-  return country;
-}
-
-function marketFeatureBounds(feature) {
-  const coordinates = marketFeaturePolygons(feature).flatMap((polygon) => polygon[0]);
-  if (!coordinates.length) return null;
-  return coordinates.reduce((bounds, point) => ({
-    minLng: Math.min(bounds.minLng, point[0]),
-    maxLng: Math.max(bounds.maxLng, point[0]),
-    minLat: Math.min(bounds.minLat, point[1]),
-    maxLat: Math.max(bounds.maxLat, point[1])
-  }), { minLng: Infinity, maxLng: -Infinity, minLat: Infinity, maxLat: -Infinity });
-}
-
-function marketHalton(index, base) {
-  let fraction = 1;
-  let result = 0;
-  let value = index;
-  while (value > 0) {
-    fraction /= base;
-    result += fraction * (value % base);
-    value = Math.floor(value / base);
-  }
-  return result;
-}
-
-function marketCountryPositions(entries, country) {
-  const bounds = marketFeatureBounds(country);
-  if (!bounds) return [];
-  const latRange = bounds.maxLat - bounds.minLat;
-  const lngRange = bounds.maxLng - bounds.minLng;
-  const meanLat = (bounds.minLat + bounds.maxLat) / 2;
-  const lngScale = Math.max(0.25, Math.cos(meanLat * Math.PI / 180));
-  const areaScale = Math.max(0.05, latRange * lngRange * lngScale);
-  const spacing = Math.max(0.16, Math.min(1.8, Math.sqrt(areaScale / Math.max(entries.length, 1)) * 0.31));
-  const positions = [];
-
-  entries.forEach((entry) => {
-    const seed = marketPointHash(entry.item.id) % 4093;
-    let fallback = null;
-    for (let attempt = 1; attempt <= 1200; attempt += 1) {
-      const sequence = seed + attempt * 37;
-      const lng = bounds.minLng + marketHalton(sequence, 2) * lngRange;
-      const lat = bounds.minLat + marketHalton(sequence, 3) * latRange;
-      if (!marketFeatureContains(country, lng, lat)) continue;
-      fallback ||= { lat, lng };
-      const separated = positions.every((position) => {
-        const deltaLat = position.lat - lat;
-        const deltaLng = (position.lng - lng) * lngScale;
-        return Math.hypot(deltaLat, deltaLng) >= spacing;
-      });
-      if (separated) {
-        positions.push({ lat, lng });
-        return;
-      }
-    }
-    positions.push(fallback || { lat: entry.geo.lat, lng: entry.geo.lng });
-  });
-
-  return positions;
-}
-
-function marketLocalPositions(entries) {
-  return entries.map((entry, index) => {
-    const hash = marketPointHash(entry.item.id);
-    const angle = ((index * 137.508) + (hash % 41)) * (Math.PI / 180);
-    const spreadLimit = entries.length > 24 ? 4.8 : entries.length > 8 ? 3.1 : 1.8;
-    const radius = index === 0 ? 0 : Math.min(spreadLimit, 0.46 + Math.sqrt(index) * 0.42);
-    const longitudeScale = Math.max(0.42, Math.cos(entry.geo.lat * Math.PI / 180));
-    return {
-      lat: entry.geo.lat + Math.sin(angle) * radius,
-      lng: entry.geo.lng + Math.cos(angle) * radius / longitudeScale
-    };
-  });
-}
-
 function buildMarketGlobePoints(items) {
   const mapped = items
     .map((item) => ({ item, geo: inferMarketLocation(item) }))
-    .filter((entry) => entry.geo)
-    .map((entry) => ({ ...entry, country: marketCountryForLocation(entry.geo) }));
+    .filter((entry) => entry.geo);
   const groups = new Map();
   mapped.forEach((entry) => {
-    const key = entry.country ? marketCountryId(entry.country) : entry.geo.label;
+    const key = entry.geo.label.toLowerCase();
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(entry);
   });
 
-  const points = [];
-  groups.forEach((entries) => {
-    entries.sort((a, b) => marketPointHash(a.item.id) - marketPointHash(b.item.id));
-    const country = entries[0].country;
-    const positions = country ? marketCountryPositions(entries, country) : marketLocalPositions(entries);
-    entries.forEach(({ item, geo }, index) => {
-      const fresh = Date.now() - new Date(item.surfacedAt).getTime() <= 24 * 36e5;
-      points.push({
-        ...geo,
-        country: country ? marketCountryName(country) : geo.label,
-        category: item.category,
-        items: [item],
-        latest: item,
-        count: 1,
-        fresh,
-        markerRadius: 0.24 + (fresh ? 0.05 : 0),
-        lat: positions[index].lat,
-        lng: positions[index].lng,
-        color: marketCategoryColor(item.category)
-      });
-    });
+  return Array.from(groups.values()).map((entries) => {
+    entries.sort((a, b) => new Date(b.item.surfacedAt) - new Date(a.item.surfacedAt));
+    const { geo } = entries[0];
+    const itemsAtLocation = entries.map((entry) => entry.item);
+    const categoryCounts = itemsAtLocation.reduce((counts, item) => {
+      counts[item.category] = (counts[item.category] || 0) + 1;
+      return counts;
+    }, {});
+    const category = Object.keys(categoryCounts).reduce((leader, candidate) => {
+      return categoryCounts[candidate] > categoryCounts[leader] ? candidate : leader;
+    }, itemsAtLocation[0].category);
+    const count = itemsAtLocation.length;
+    const fresh = itemsAtLocation.some((item) => Date.now() - new Date(item.surfacedAt).getTime() <= 24 * 36e5);
+    return {
+      ...geo,
+      category,
+      items: itemsAtLocation,
+      latest: itemsAtLocation[0],
+      count,
+      fresh,
+      markerRadius: Math.min(0.55, 0.27 + Math.log2(count + 1) * 0.042),
+      barAltitude: Math.min(0.18, 0.035 + Math.log2(count + 1) * 0.024),
+      color: marketCategoryColor(category)
+    };
   });
-  return points;
 }
 
 function normalizeMarketClientItem(item, index, seed = false) {
@@ -625,20 +530,20 @@ function renderGlobeInspector(point) {
   }
 
   const item = point.latest;
-  const related = point.items.slice(1, 4);
+  const related = point.items.slice(1, 7);
   els.globeInspector.innerHTML = `
     <span class="inspector-location">${escapeHtml(point.label)}</span>
-    <span class="inspector-category category-${point.category}">${escapeHtml(labelize(point.category))} / ${escapeHtml(point.role)}</span>
+    <span class="inspector-category category-${item.category}">${escapeHtml(labelize(item.category))} / ${escapeHtml(point.role)}</span>
     <h4>${escapeHtml(item.title)}</h4>
     <p>${escapeHtml(item.summary)}</p>
     <span class="inspector-meta">${escapeHtml(item.source)} / ${formatRelativeTime(item.surfacedAt)} / ${escapeHtml(point.confidence)} location</span>
     <div class="inspector-platforms">${item.platforms.length ? item.platforms.map((platform) => `<span>${escapeHtml(platform)}</span>`).join("") : "<span>Agent market</span>"}</div>
     <a class="inspector-open" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">Open original source</a>
-    ${related.length ? `<div class="inspector-more"><small>${point.count - 1} more from this node</small>${related.map((relatedItem) => `<a href="${escapeHtml(relatedItem.url)}" target="_blank" rel="noreferrer">${escapeHtml(relatedItem.title)}</a>`).join("")}</div>` : ""}`;
+    ${related.length ? `<div class="inspector-more"><small>${point.count - 1} more at this location</small>${related.map((relatedItem) => `<a href="${escapeHtml(relatedItem.url)}" target="_blank" rel="noreferrer">${escapeHtml(relatedItem.title)}</a>`).join("")}</div>` : ""}`;
 }
 
 function marketPointLabel(point) {
-  return `<div style="max-width:260px;padding:8px 10px;color:#fbfbff;background:rgba(7,8,16,.92);border:1px solid rgba(255,255,255,.18);border-radius:5px;font:600 11px/1.4 Inter,system-ui,sans-serif"><strong style="display:block;color:${escapeHtml(point.color)}">${escapeHtml(point.country)}</strong><span>${escapeHtml(point.latest.title)}</span><small style="display:block;margin-top:4px;opacity:.65">${escapeHtml(point.label)} / ${escapeHtml(point.latest.source)} / ${formatRelativeTime(point.latest.surfacedAt)}</small></div>`;
+  return `<div style="max-width:260px;padding:8px 10px;color:#fbfbff;background:rgba(7,8,16,.92);border:1px solid rgba(255,255,255,.18);border-radius:5px;font:600 11px/1.4 Inter,system-ui,sans-serif"><strong style="display:block;color:${escapeHtml(point.color)}">${escapeHtml(point.label)}</strong><span>${escapeHtml(point.latest.title)}</span><small style="display:block;margin-top:4px;opacity:.65">${point.count} signal${point.count === 1 ? "" : "s"} / ${escapeHtml(point.latest.source)} / ${formatRelativeTime(point.latest.surfacedAt)}</small></div>`;
 }
 
 function marketCountryId(country) {
@@ -720,7 +625,7 @@ function renderMarketGlobe(items) {
     return new Date(b.latest.surfacedAt) - new Date(a.latest.surfacedAt) || b.count - a.count;
   });
   const mappedSignals = marketGlobePoints.reduce((total, point) => total + point.count, 0);
-  els.globeMappedCount.textContent = `${mappedSignals} insight dots / ${filtered.length} signals`;
+  els.globeMappedCount.textContent = `${mappedSignals} signals / ${marketGlobePoints.length} market locations`;
   els.marketGlobeCanvas.dataset.pointCount = String(marketGlobePoints.length);
   renderGlobeInspector(marketGlobePoints[0]);
 
@@ -768,7 +673,6 @@ async function setupMarketGlobe() {
     if (!response.ok) throw new Error("World boundaries unavailable");
     const world = await response.json();
     marketGlobePolygons = Array.isArray(world.features) ? world.features : [];
-    marketCountryLocationCache.clear();
     marketGlobe = window.Globe({ waitForGlobeReady: true, animateIn: !window.matchMedia("(prefers-reduced-motion: reduce)").matches })(els.marketGlobeCanvas)
       .backgroundColor("rgba(0,0,0,0)")
       .showAtmosphere(true)
@@ -781,8 +685,8 @@ async function setupMarketGlobe() {
       .pointLng("lng")
       .pointColor("color")
       .pointRadius("markerRadius")
-      .pointAltitude(0.004)
-      .pointResolution(16)
+      .pointAltitude("barAltitude")
+      .pointResolution(14)
       .pointsTransitionDuration(120)
       .pointsMerge(false)
       .pointLabel(marketPointLabel)

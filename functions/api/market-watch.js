@@ -123,7 +123,7 @@ const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260717-6";
+const CACHE_VERSION = "20260717-7";
 const STORE_KEY = "signal-scout:archive:v1";
 
 function decodeEntities(value = "") {
@@ -224,7 +224,20 @@ function signalLabel(category, text) {
   return labels[category] || "Market signal";
 }
 
+function isRepositoryChurn(raw = {}) {
+  const source = cleanText(raw.source);
+  const title = cleanText(raw.title);
+  const url = String(raw.url || "");
+  return Boolean(raw.release)
+    || /\b(?:releases?|commits?)\b/i.test(source)
+    || /github\.com\/[^/]+\/[^/]+\/(?:releases|commit|commits)(?:\/|$)/i.test(url)
+    || /\/releases\.atom(?:$|\?)/i.test(url)
+    || /^(?:v?\d+\.){1,3}\d+(?:\b|[-+])/i.test(title)
+    || /^(?:chore|fix|feat|refactor|build|ci|docs|test)(?:\(.+?\))?:/i.test(title);
+}
+
 function normalizeItem(raw, now = Date.now()) {
+  if (isRepositoryChurn(raw)) return null;
   const title = cleanText(raw.title);
   const description = cleanText(raw.description || raw.summary).slice(0, 420);
   const combined = `${title} ${description}`;
@@ -236,12 +249,11 @@ function normalizeItem(raw, now = Date.now()) {
   const ageHours = Math.max(0, (now - new Date(publishedAt).getTime()) / 36e5);
   if (ageHours > MAX_ITEM_AGE_DAYS * 24) return null;
 
-  const category = raw.category || (raw.release ? "product" : categorize(combined));
+  const category = raw.category || categorize(combined);
   const recencyScore = Math.max(0, 42 - ageHours / 6);
   const scoredPlatformCount = ownedPlatforms.length || platforms.length;
   const matchScore = Math.min(30, scoredPlatformCount * 8);
   const engagementScore = Math.min(18, Number(raw.engagement || 0) / 25);
-  const releasePenalty = raw.release ? 10 : 0;
   const geo = raw.geo && Number.isFinite(Number(raw.geo.lat)) && Number.isFinite(Number(raw.geo.lng))
     ? {
         label: cleanText(raw.geo.label) || "Reported location",
@@ -262,10 +274,10 @@ function normalizeItem(raw, now = Date.now()) {
     surfacedAt: publishedAt,
     category,
     platforms,
-    signal: raw.signal || (raw.release ? "Platform release" : signalLabel(category, combined)),
-    release: Boolean(raw.release),
+    signal: raw.signal || signalLabel(category, combined),
+    release: false,
     geo,
-    score: Math.round(recencyScore + matchScore + Number(raw.sourceWeight || 5) + engagementScore - releasePenalty)
+    score: Math.round(recencyScore + matchScore + Number(raw.sourceWeight || 5) + engagementScore)
   };
 }
 
@@ -454,7 +466,7 @@ export async function onRequestGet(context) {
     // Cache API is unavailable in some local Pages emulators.
   }
 
-  const sources = FEEDS.concat(googleNewsFeeds());
+  const sources = FEEDS.concat(googleNewsFeeds()).filter((feed) => !feed.release);
   const tasks = sources.map((feed) => collectFeed(feed));
   tasks.push(collectX(env.X_BEARER_TOKEN));
   const [results, storedItems] = await Promise.all([
@@ -520,4 +532,4 @@ export async function onRequestGet(context) {
   return response;
 }
 
-export { categorize, dedupe, matchPlatforms, normalizeItem, parseFeed, selectDiverseItems };
+export { categorize, dedupe, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, selectDiverseItems };
