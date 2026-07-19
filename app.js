@@ -314,7 +314,8 @@ const MARKET_REGIONS = {
   "middle-east-africa": { label: "Middle East & Africa", lat: 8, lng: 29, altitude: 1.75 }
 };
 
-const MARKET_SIGNAL_WINDOW_MS = 24 * 36e5;
+const MARKET_SIGNAL_WINDOW_HOURS = 72;
+const MARKET_SIGNAL_WINDOW_MS = MARKET_SIGNAL_WINDOW_HOURS * 36e5;
 const MARKET_CACHE_KEY = "agentfinder-market-cache-v3";
 const MARKET_SIGNAL_PALETTES = {
   launch: ["#ff2f88", "#ff4f68", "#ff63b7", "#ef46e8"],
@@ -612,7 +613,7 @@ function renderNewswire(archive) {
   const filtered = archive.filter((item) => state.market.category === "all" || item.category === state.market.category);
   if (!filtered.length) {
     els.marketNewswire.innerHTML = `
-      <div class="newswire-empty"><strong>No archived ${state.market.category === "all" ? "signals" : labelize(state.market.category).toLowerCase()}</strong><span>Signal Scout will move insights here as the 24-hour window rolls forward.</span></div>`;
+      <div class="newswire-empty"><strong>No archived ${state.market.category === "all" ? "signals" : labelize(state.market.category).toLowerCase()}</strong><span>Signal Scout will move insights here as the 72-hour window rolls forward.</span></div>`;
     return;
   }
 
@@ -759,7 +760,7 @@ function renderMarketGlobe(items) {
   marketGlobeBarMeshes = [];
   marketGlobeMeshSyncAt = 0;
   const mappedLocations = new Set(marketGlobePoints.map((point) => point.label.toLowerCase())).size;
-  els.globeMappedCount.textContent = `${marketGlobePoints.length} live 24h bars / ${mappedLocations} locations`;
+  els.globeMappedCount.textContent = `${marketGlobePoints.length} live 72h bars / ${mappedLocations} locations`;
   els.marketGlobeCanvas.dataset.pointCount = String(marketGlobePoints.length);
   const regionCounts = marketGlobePoints.reduce((counts, point) => {
     counts[point.region] = (counts[point.region] || 0) + 1;
@@ -857,7 +858,7 @@ function focusMarketCountry(country) {
   } else {
     els.globeInspector.innerHTML = `
       <span class="inspector-location">${escapeHtml(countryName)}</span>
-      <span class="inspector-category">Rolling 24-hour window</span>
+      <span class="inspector-category">Rolling 72-hour window</span>
       <h4>No live signals mapped here right now.</h4>
       <p>Verified coverage will appear here as Signal Scout finds it.</p>`;
   }

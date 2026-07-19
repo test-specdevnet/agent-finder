@@ -222,12 +222,13 @@ const FEEDS = [
 const AGENT_PATTERN = /(?:\b(?:ai agents?|agentic|agent platform|agent builder|agent sdk|multi-agent|autonomous agents?|autonomous ai|software agents?|coding agents?|voice agents?|enterprise agents?|agent workflows?|agent runtime|digital workers?|ai copilots?|agentic enterprise|agentic commerce|agentcore|copilot studio|agentforce|agentkit|agentos|ki-agent(?:en)?|agentische ki|agents? ia|ia agentique|ia ag[eê]ntica|agentes? de ia|ia ag[eé]ntica)\b|AIエージェント|自律型AI|AI 에이전트|에이전틱 AI|وكيل الذكاء الاصطناعي)/i;
 const MAX_ITEM_AGE_DAYS = 90;
 const MAX_DISCOVERY_AGE_DAYS = 14;
+const SIGNAL_WINDOW_HOURS = 72;
 const MAX_FEED_CHARS = 2_000_000;
 const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 600;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260718-18";
+const CACHE_VERSION = "20260719-19";
 const STORE_KEY = "signal-scout:archive:v1";
 const CORE_FEED_NAMES = new Set([
   "OpenAI",
@@ -585,7 +586,7 @@ function globalNewsSources() {
     maxrecords: "150",
     format: "json",
     sort: "DateDesc",
-    timespan: "24h"
+    timespan: "72h"
   });
   return [{
     name: "GDELT Global News Index",
@@ -754,7 +755,7 @@ export async function onRequestGet(context) {
   });
   const feedSuccesses = sourceHealth.filter((source) => source.status === "live").length;
   const globalIndexHealthy = sourceHealth.some((source) => source.name === "GDELT Global News Index" && source.status === "live");
-  const freshItems = merged.filter((item) => now - new Date(item.surfacedAt).getTime() <= 24 * 36e5).length;
+  const freshItems = merged.filter((item) => now - new Date(item.surfacedAt).getTime() <= SIGNAL_WINDOW_HOURS * 36e5).length;
 
   const response = jsonResponse({
     agent: {
@@ -769,7 +770,7 @@ export async function onRequestGet(context) {
       sourceHealth,
       itemsCollected: rawItems.length,
       itemsPublished: merged.length,
-      itemsFresh24h: freshItems,
+      itemsFresh72h: freshItems,
       persistence: env.SIGNAL_STORE ? "kv" : "edge-only",
       xConnected: Boolean(env.X_BEARER_TOKEN && results.at(-1)?.status === "fulfilled")
     },
@@ -800,4 +801,4 @@ export async function onRequestGet(context) {
   return response;
 }
 
-export { activeNewsSources, categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo };
+export { SIGNAL_WINDOW_HOURS, activeNewsSources, categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo };

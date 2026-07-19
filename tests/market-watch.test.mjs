@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { activeNewsSources, dedupe, globalNewsSources, normalizeItem, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo } from "../functions/api/market-watch.js";
+import { SIGNAL_WINDOW_HOURS, activeNewsSources, dedupe, globalNewsSources, normalizeItem, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo } from "../functions/api/market-watch.js";
 
 test("platform-owned feeds carry their platform into parsed items", () => {
   const xml = `
@@ -130,7 +130,7 @@ test("reported signal geography is normalized for the market globe", () => {
   });
 });
 
-test("new discoveries get one 24-hour surfacing clock independent of publication time", () => {
+test("new discoveries get one 72-hour surfacing clock independent of publication time", () => {
   const now = Date.parse("2026-07-18T13:00:00Z");
   const item = normalizeItem({
     title: "Agentic AI platform expands regional deployment",
@@ -142,6 +142,10 @@ test("new discoveries get one 24-hour surfacing clock independent of publication
 
   assert.equal(item.surfacedAt, "2026-07-18T13:00:00.000Z");
   assert.equal(restored.surfacedAt, item.surfacedAt);
+});
+
+test("the live signal window is 72 hours", () => {
+  assert.equal(SIGNAL_WINDOW_HOURS, 72);
 });
 
 test("rediscovered URLs retain their original surfacing clock", () => {
@@ -169,7 +173,7 @@ test("global news discovery uses one fresh, high-recall GDELT query", () => {
   assert.equal(source.kind, "gdelt");
   assert.ok(source.url.startsWith("https://api.gdeltproject.org/api/v2/doc/doc?"));
   assert.ok(source.url.includes("maxrecords=150"));
-  assert.ok(source.url.includes("timespan=24h"));
+  assert.ok(source.url.includes("timespan=72h"));
 });
 
 test("GDELT articles preserve publisher country geography", () => {
