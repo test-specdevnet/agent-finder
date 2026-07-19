@@ -797,12 +797,17 @@ function setMarketView(view) {
 function focusMarketRegion(regionKey, duration = 900) {
   if (!marketGlobe) return;
   const view = MARKET_REGIONS[regionKey] || MARKET_REGIONS.global;
+  const regionPoint = regionKey === "global"
+    ? marketGlobePoints[0]
+    : marketGlobePoints.find((point) => point.region === regionKey);
   selectedMarketCountryId = "";
   marketViewFocusLabel = view.label;
+  marketPointFocusUntil = Date.now() + duration + 250;
   if (els.marketRegion.querySelector(`option[value="${regionKey}"]`)) els.marketRegion.value = regionKey;
   syncMarketGlobePolygons();
   marketGlobe.pointOfView({ lat: view.lat, lng: view.lng, altitude: view.altitude }, duration);
   els.globeViewLabel.textContent = view.label;
+  renderGlobeInspector(regionPoint);
 }
 
 function marketCountryRegion(country) {
@@ -842,6 +847,7 @@ function focusMarketCountry(country) {
 
   selectedMarketCountryId = marketCountryId(country);
   marketViewFocusLabel = countryName;
+  marketPointFocusUntil = Date.now() + 1010;
   if (els.marketRegion.querySelector(`option[value="${regionKey}"]`)) els.marketRegion.value = regionKey;
   syncMarketGlobePolygons();
   marketGlobe.pointOfView({ lat, lng, altitude }, 760);
