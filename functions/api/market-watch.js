@@ -225,11 +225,12 @@ const MAX_DISCOVERY_AGE_DAYS = 14;
 const SIGNAL_WINDOW_HOURS = 72;
 const MAX_FEED_CHARS = 2_000_000;
 const MAX_CURRENT_ITEMS = 360;
-const MAX_ARCHIVE_ITEMS = 600;
+const MAX_ARCHIVE_ITEMS = 900;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260719-19";
+const CACHE_VERSION = "20260719-20";
 const STORE_KEY = "signal-scout:archive:v1";
+const COLLECTOR_FRESH_MS = 30 * 60 * 1000;
 const CORE_FEED_NAMES = new Set([
   "OpenAI",
   "Cloudflare Blog",
@@ -466,21 +467,27 @@ function selectDiverseItems(items, limit = MAX_CURRENT_ITEMS) {
   return selected.slice(0, limit);
 }
 
-async function readStoredItems(store) {
-  if (!store?.get) return [];
+async function readStoredArchive(store) {
+  const empty = { items: [], collector: null, updatedAt: null };
+  if (!store?.get) return empty;
   try {
     const stored = await store.get(STORE_KEY, { type: "json" });
-    const items = Array.isArray(stored) ? stored : stored?.items;
-    return Array.isArray(items) ? items : [];
+    if (Array.isArray(stored)) return { ...empty, items: stored };
+    return {
+      items: Array.isArray(stored?.items) ? stored.items : [],
+      collector: stored?.collector || null,
+      updatedAt: stored?.updatedAt || null
+    };
   } catch {
-    return [];
+    return empty;
   }
 }
 
-async function writeStoredItems(store, items, now) {
+async function writeStoredItems(store, items, now, collector = null) {
   if (!store?.put) return;
   await store.put(STORE_KEY, JSON.stringify({
     updatedAt: new Date(now).toISOString(),
+    ...(collector ? { collector } : {}),
     items
   }), { expirationTtl: 60 * 24 * 60 * 60 });
 }
@@ -696,6 +703,7 @@ export async function onRequestGet(context) {
   const { request, env, waitUntil } = context;
   const now = Date.now();
   const bucket = Math.floor(now / 300000);
+  const bypassCache = new URL(request.url).searchParams.has("scheduled");
   const cacheUrl = new URL(request.url);
   cacheUrl.search = `?v=${CACHE_VERSION}&bucket=${bucket}&x=${env.X_BEARER_TOKEN ? 1 : 0}`;
   const cacheKey = new Request(cacheUrl.toString(), { method: "GET" });
@@ -704,8 +712,10 @@ export async function onRequestGet(context) {
   const archiveKey = new Request(archiveUrl.toString(), { method: "GET" });
 
   try {
-    const cached = await caches.default.match(cacheKey);
-    if (cached) return cached;
+    if (!bypassCache) {
+      const cached = await caches.default.match(cacheKey);
+      if (cached) return cached;
+    }
   } catch {
     // Cache API is unavailable in some local Pages emulators.
   }
@@ -728,9 +738,9 @@ export async function onRequestGet(context) {
     return collectFeed(source);
   });
   tasks.push(collectX(env.X_BEARER_TOKEN));
-  const [results, storedItems] = await Promise.all([
+  const [results, storedArchive] = await Promise.all([
     Promise.allSettled(tasks),
-    readStoredItems(env.SIGNAL_STORE)
+    readStoredArchive(env.SIGNAL_STORE)
   ]);
   const rawItems = results.flatMap((result) => result.status === "fulfilled" ? result.value : []);
   const normalized = selectDiverseItems(
@@ -738,7 +748,7 @@ export async function onRequestGet(context) {
       .sort((a, b) => b.score - a.score || new Date(b.publishedAt) - new Date(a.publishedAt)),
     MAX_CURRENT_ITEMS
   );
-  const restored = storedItems.concat(cachedArchiveItems).map((item) => normalizeItem(item, now)).filter(Boolean);
+  const restored = storedArchive.items.concat(cachedArchiveItems).map((item) => normalizeItem(item, now)).filter(Boolean);
   const enriched = await enrichWithAI(preserveSurfacedAt(normalized, restored), env.AI);
   const merged = dedupe(enriched.items.concat(restored))
     .sort((a, b) => b.score - a.score || new Date(b.publishedAt) - new Date(a.publishedAt))
@@ -756,6 +766,13 @@ export async function onRequestGet(context) {
   const feedSuccesses = sourceHealth.filter((source) => source.status === "live").length;
   const globalIndexHealthy = sourceHealth.some((source) => source.name === "GDELT Global News Index" && source.status === "live");
   const freshItems = merged.filter((item) => now - new Date(item.surfacedAt).getTime() <= SIGNAL_WINDOW_HOURS * 36e5).length;
+  const collector = storedArchive.collector;
+  const collectorAge = collector?.ranAt ? now - new Date(collector.ranAt).getTime() : Infinity;
+  const collectorFresh = collectorAge >= 0 && collectorAge <= COLLECTOR_FRESH_MS;
+  const reportedHealth = collectorFresh && Array.isArray(collector.sourceHealth) ? collector.sourceHealth : sourceHealth;
+  const reportedFailures = collectorFresh && Array.isArray(collector.sourcesFailed)
+    ? collector.sourcesFailed
+    : sourceHealth.filter((source) => source.status === "failed").map((source) => source.name);
 
   const response = jsonResponse({
     agent: {
@@ -764,14 +781,22 @@ export async function onRequestGet(context) {
       mode: enriched.used ? "ai-assisted" : "rules-assisted",
       refreshedAt: new Date(now).toISOString(),
       refreshMinutes: 5,
-      sourcesSucceeded: feedSuccesses,
-      sourcesTotal: sources.length,
-      sourcesFailed: sourceHealth.filter((source) => source.status === "failed").map((source) => source.name),
-      sourceHealth,
-      itemsCollected: rawItems.length,
+      sourcesSucceeded: collectorFresh ? Math.max(feedSuccesses, Number(collector.sourcesSucceeded || 0)) : feedSuccesses,
+      sourcesTotal: collectorFresh ? Math.max(sources.length, Number(collector.catalogTotal || 0)) : sources.length,
+      sourcesFailed: reportedFailures,
+      sourceHealth: reportedHealth,
+      itemsCollected: collectorFresh ? Math.max(rawItems.length, Number(collector.itemsCollected || 0)) : rawItems.length,
       itemsPublished: merged.length,
       itemsFresh72h: freshItems,
-      persistence: env.SIGNAL_STORE ? "kv" : "edge-only",
+      persistence: collectorFresh ? "kv+scheduled" : (env.SIGNAL_STORE ? "kv" : "edge-only"),
+      collector: collectorFresh ? {
+        status: "live",
+        ranAt: collector.ranAt,
+        shardIndex: collector.shardIndex,
+        shardCount: collector.shardCount,
+        catalogTotal: collector.catalogTotal,
+        regionCounts: collector.regionCounts || {}
+      } : null,
       xConnected: Boolean(env.X_BEARER_TOKEN && results.at(-1)?.status === "fulfilled")
     },
     items: merged
@@ -791,9 +816,9 @@ export async function onRequestGet(context) {
   } catch {
     // Returning a fresh response is more important than edge cache availability.
   }
-  if (env.SIGNAL_STORE) {
+  if (env.SIGNAL_STORE && !collectorFresh) {
     try {
-      waitUntil(writeStoredItems(env.SIGNAL_STORE, merged, now));
+      waitUntil(writeStoredItems(env.SIGNAL_STORE, merged, now, collector));
     } catch {
       // Persistence is optional; live collection should still complete without it.
     }

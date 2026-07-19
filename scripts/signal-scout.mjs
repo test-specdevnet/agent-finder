@@ -1,0 +1,73 @@
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname, resolve } from "node:path";
+
+import { activeNewsSources, sourceCountryGeo } from "../functions/api/market-watch.js";
+import { readCloudflareKv, runCollector, selectSourceShard, writeCloudflareKv } from "./signal-scout/collector.mjs";
+import { buildFanoutSources } from "./signal-scout/sources.mjs";
+
+const STORE_KEY = "signal-scout:archive:v1";
+
+function argumentsMap(argv) {
+  return new Map(argv.slice(2).map((argument) => {
+    const [key, ...value] = argument.replace(/^--/, "").split("=");
+    return [key, value.length ? value.join("=") : true];
+  }));
+}
+
+async function readJson(path) {
+  try {
+    return JSON.parse(await readFile(path, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+const args = argumentsMap(process.argv);
+const outputPath = resolve(String(args.get("output") || "out/signal-scout.json"));
+const shardCount = Math.max(1, Number(args.get("shard-count") || process.env.SIGNAL_SCOUT_SHARD_COUNT || 1));
+const shardIndex = Number(args.get("shard-index") || process.env.SIGNAL_SCOUT_SHARD_INDEX || 0);
+const shouldPublish = args.has("publish-kv");
+const cloudflare = {
+  accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
+  namespaceId: process.env.SIGNAL_STORE_NAMESPACE_ID,
+  apiToken: process.env.CLOUDFLARE_API_TOKEN,
+  key: STORE_KEY
+};
+
+const now = Date.now();
+const catalogSources = buildFanoutSources({
+  baseSources: activeNewsSources(0),
+  geoResolver: sourceCountryGeo,
+  now
+});
+const selectedSources = selectSourceShard(catalogSources, shardIndex, shardCount);
+let historicalEnvelope = shouldPublish ? await readCloudflareKv(cloudflare) : null;
+if (!historicalEnvelope) historicalEnvelope = await readJson(outputPath) || {};
+
+const envelope = await runCollector({
+  catalogSources,
+  selectedSources,
+  historicalEnvelope,
+  now,
+  shardIndex,
+  shardCount,
+  concurrency: Number(args.get("concurrency") || 10)
+});
+
+await mkdir(dirname(outputPath), { recursive: true });
+await writeFile(outputPath, `${JSON.stringify(envelope, null, 2)}\n`, "utf8");
+if (shouldPublish) await writeCloudflareKv({ ...cloudflare, envelope });
+
+process.stdout.write(`${JSON.stringify({
+  output: outputPath,
+  published: shouldPublish,
+  shard: `${shardIndex + 1}/${shardCount}`,
+  catalogSources: envelope.collector.catalogTotal,
+  attempted: envelope.collector.sourcesAttempted,
+  live: envelope.collector.sourcesSucceeded,
+  failed: envelope.collector.sourcesFailed.length,
+  collected: envelope.collector.itemsCollected,
+  retained: envelope.items.length,
+  fresh72h: envelope.collector.itemsFresh72h,
+  regions: envelope.collector.regionCounts
+})}\n`);

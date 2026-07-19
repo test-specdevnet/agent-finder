@@ -12,7 +12,7 @@ The app is dependency-free and deploys as a static site from the repository root
 - Notable agents and templates nested inside their parent platform instead of a separate agent directory.
 - Live Market Watch with a strict rolling 72-hour thought stream and 3D signal atlas.
 - One animated, brand-colored bar per geographic insight, clickable country focus, regional camera presets, source inspection, zoom controls, and a complete list fallback.
-- Signal Scout, a Pages Function news agent that matches incoming coverage against the 64 tracked platform names, deduplicates, categorizes, and ranks each item.
+- Signal Scout, a scheduled news agent that matches incoming coverage against the 64 tracked platform names, deduplicates, geocodes, categorizes, and ranks each item.
 - MIT AI Agent Index, AI Agents List, Artificial Analysis, and cookie.fun as distinct research and discovery signals.
 - Optional local Data Steward mode for prioritizing opaque pricing and incomplete platform records.
 
@@ -27,8 +27,9 @@ Model and coding-agent benchmarks remain in the source ledger so model capabilit
 - `data.js` contains the source catalog and platform records.
 - `market-data.js` provides verified archive context while the first live sweep loads.
 - `app.js` handles filtering, requirement matching, comparison, profiles, source views, geographic signal inference, and Data Steward rules.
-- `functions/api/market-watch.js` combines direct official/news feeds with regional publishers across all five market regions at `/api/market-watch`, applies multilingual matching, balances coverage across sources and platforms, reports adapter health, and caches healthy sweeps for five minutes at the edge.
-- `.github/workflows/signal-scout.yml` wakes the collector every five minutes even when nobody has AgentFinder open.
+- `scripts/signal-scout.mjs` runs the high-fanout collector outside the Cloudflare request path and publishes one normalized archive to Workers KV.
+- `functions/api/market-watch.js` merges that archive with a smaller live safety sweep at `/api/market-watch`, applies multilingual matching, balances coverage across sources and platforms, reports collector health, and caches healthy responses for five minutes at the edge.
+- `.github/workflows/signal-scout.yml` runs Signal Scout every five minutes even when nobody has AgentFinder open.
 - `vendor/globe.gl.min.js` is a pinned Globe.GL 2.46.1 build used for the Three.js market globe.
 - `assets/world-countries.geojson` contains Natural Earth 1:110m country boundaries.
 - Source facts were checked on July 16, 2026.
@@ -45,9 +46,17 @@ Use these settings:
 
 Market Watch works immediately with public-source discovery plus deterministic matching and classification. A Workers AI binding named `AI` remains optional for tighter summaries and classification.
 
-For a persistent rolling archive, create a Workers KV namespace and bind it to the Pages project as `SIGNAL_STORE`. Signal Scout continues to run without this binding, but its history remains edge-only and may be evicted. With KV attached, every scheduled sweep merges newly discovered items into a 60-day archive.
+For a persistent rolling archive, create a Workers KV namespace and bind it to the Pages project as `SIGNAL_STORE`. Use that namespace's ID for the scheduled collector so the Pages Function and the collector share the `signal-scout:archive:v1` record.
 
-Signal Scout polls its same-origin endpoint every five minutes while the app is open. The GitHub schedule performs an independent sweep every five minutes. Coverage comes from official sources and direct regional publishers across all five market regions.
+Add these GitHub Actions repository secrets:
+
+- `CLOUDFLARE_ACCOUNT_ID`: the Cloudflare account that owns the Pages project.
+- `SIGNAL_STORE_NAMESPACE_ID`: the ID of the KV namespace bound as `SIGNAL_STORE`.
+- `CLOUDFLARE_API_TOKEN`: a scoped token with Account / Workers KV Storage / Edit permission.
+
+Without all three secrets, scheduled runs still collect, normalize, and upload a seven-day workflow artifact, but they do not change the live dashboard. With them, each run reads the previous archive, preserves every signal's first-seen timestamp, publishes the merged result to KV, and refreshes the dashboard cache.
+
+Signal Scout polls its same-origin endpoint every five minutes while the app is open. The GitHub collector monitors about 168 endpoints: direct official and regional publishers, 128 Google News country-edition searches, GDELT, OpenAlex, Crossref, and arXiv. Core sources run every five minutes; localized searches are split across three deterministic shards, giving the full regional catalog a roughly 15-minute sweep cycle without Cloudflare request limits.
 
 Only signals surfaced within the last 72 hours appear as bars on the globe. Signal Scout uses a 14-day discovery horizon so regional feeds can be caught between publication cycles, but each URL receives one fixed 72-hour globe window from the moment it is first surfaced. Older verified records remain available in List view until archive retention removes them; they never count toward the live 3D market view.
 
@@ -56,6 +65,8 @@ The globe uses reported geography when an adapter supplies it, then explicit aff
 ## Local Preview
 
 Run `npm run serve`, then open `http://localhost:4173`.
+
+Run `npm run collect:signals -- --shard-count=3 --shard-index=0` to exercise one collector shard locally. The normalized result is written to `out/signal-scout.json`; add `--publish-kv` only when the three Cloudflare environment variables above are available.
 
 ## Visual Asset
 

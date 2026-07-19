@@ -1,9 +1,9 @@
 node_modules/
 dist/
+out/
 .wrangler/
 .env
 .env.*
 .DS_Store
 Thumbs.db
 *.log
-
