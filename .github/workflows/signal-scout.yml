@@ -58,9 +58,3 @@ jobs:
           name: signal-scout-${{ github.run_id }}-${{ github.run_attempt }}
           path: out/signal-scout.json
           retention-days: 7
-
-      - name: Refresh the dashboard cache
-        run: >-
-          curl --fail --silent --show-error --retry 3 --max-time 30
-          "https://agent-finder.pages.dev/api/market-watch?scheduled=${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          --output /dev/null

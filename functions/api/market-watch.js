@@ -816,7 +816,7 @@ export async function onRequestGet(context) {
   } catch {
     // Returning a fresh response is more important than edge cache availability.
   }
-  if (env.SIGNAL_STORE && !collectorFresh) {
+  if (env.SIGNAL_STORE && !collectorFresh && !env.SIGNAL_SCOUT_INGEST_TOKEN) {
     try {
       waitUntil(writeStoredItems(env.SIGNAL_STORE, merged, now, collector));
     } catch {
