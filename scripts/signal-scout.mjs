@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 import { activeNewsSources, sourceCountryGeo } from "../functions/api/market-watch.js";
-import { readCloudflareKv, runCollector, selectSourceShard, writeCloudflareKv } from "./signal-scout/collector.mjs";
+import { readCloudflareKv, readCollectorEndpoint, runCollector, selectSourceShard, writeCloudflareKv, writeCollectorEndpoint } from "./signal-scout/collector.mjs";
 import { buildFanoutSources } from "./signal-scout/sources.mjs";
 
 const STORE_KEY = "signal-scout:archive:v1";
@@ -27,6 +27,10 @@ const outputPath = resolve(String(args.get("output") || "out/signal-scout.json")
 const shardCount = Math.max(1, Number(args.get("shard-count") || process.env.SIGNAL_SCOUT_SHARD_COUNT || 1));
 const shardIndex = Number(args.get("shard-index") || process.env.SIGNAL_SCOUT_SHARD_INDEX || 0);
 const shouldPublish = args.has("publish-kv");
+const publishEndpoint = args.get("publish-endpoint") || null;
+const ingestToken = process.env.SIGNAL_SCOUT_INGEST_TOKEN;
+if (shouldPublish && publishEndpoint) throw new Error("Choose either --publish-kv or --publish-endpoint, not both");
+if (publishEndpoint && !ingestToken) throw new Error("SIGNAL_SCOUT_INGEST_TOKEN is required for endpoint publishing");
 const cloudflare = {
   accountId: process.env.CLOUDFLARE_ACCOUNT_ID,
   namespaceId: process.env.SIGNAL_STORE_NAMESPACE_ID,
@@ -41,7 +45,9 @@ const catalogSources = buildFanoutSources({
   now
 });
 const selectedSources = selectSourceShard(catalogSources, shardIndex, shardCount);
-let historicalEnvelope = shouldPublish ? await readCloudflareKv(cloudflare) : null;
+let historicalEnvelope = publishEndpoint
+  ? await readCollectorEndpoint({ url: publishEndpoint, token: ingestToken })
+  : (shouldPublish ? await readCloudflareKv(cloudflare) : null);
 if (!historicalEnvelope) historicalEnvelope = await readJson(outputPath) || {};
 
 const envelope = await runCollector({
@@ -57,10 +63,12 @@ const envelope = await runCollector({
 await mkdir(dirname(outputPath), { recursive: true });
 await writeFile(outputPath, `${JSON.stringify(envelope, null, 2)}\n`, "utf8");
 if (shouldPublish) await writeCloudflareKv({ ...cloudflare, envelope });
+if (publishEndpoint) await writeCollectorEndpoint({ url: publishEndpoint, token: ingestToken, envelope });
 
 process.stdout.write(`${JSON.stringify({
   output: outputPath,
-  published: shouldPublish,
+  published: Boolean(shouldPublish || publishEndpoint),
+  publisher: publishEndpoint ? "ingest-endpoint" : (shouldPublish ? "cloudflare-kv-api" : "artifact-only"),
   shard: `${shardIndex + 1}/${shardCount}`,
   catalogSources: envelope.collector.catalogTotal,
   attempted: envelope.collector.sourcesAttempted,

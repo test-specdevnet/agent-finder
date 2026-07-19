@@ -33,9 +33,7 @@ jobs:
       - name: Collect and publish signals
         shell: bash
         env:
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          SIGNAL_STORE_NAMESPACE_ID: ${{ secrets.SIGNAL_STORE_NAMESPACE_ID }}
+          SIGNAL_SCOUT_INGEST_TOKEN: ${{ secrets.SIGNAL_SCOUT_INGEST_TOKEN }}
         run: |
           args=(
             --output=out/signal-scout.json
@@ -43,10 +41,10 @@ jobs:
             --shard-index=${{ steps.shard.outputs.index }}
             --concurrency=10
           )
-          if [[ -n "$CLOUDFLARE_ACCOUNT_ID" && -n "$CLOUDFLARE_API_TOKEN" && -n "$SIGNAL_STORE_NAMESPACE_ID" ]]; then
-            args+=(--publish-kv)
+          if [[ -n "$SIGNAL_SCOUT_INGEST_TOKEN" ]]; then
+            args+=(--publish-endpoint=https://agent-finder.pages.dev/api/market-watch-ingest)
           else
-            echo "Cloudflare KV secrets are not complete; producing an artifact without publishing." >> "$GITHUB_STEP_SUMMARY"
+            echo "The ingestion secret is not configured; producing an artifact without publishing." >> "$GITHUB_STEP_SUMMARY"
           fi
           node scripts/signal-scout.mjs "${args[@]}" | tee collector-summary.json
           echo '```json' >> "$GITHUB_STEP_SUMMARY"
@@ -54,6 +52,7 @@ jobs:
           echo '```' >> "$GITHUB_STEP_SUMMARY"
 
       - name: Keep the normalized dataset
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: signal-scout-${{ github.run_id }}-${{ github.run_attempt }}

@@ -306,3 +306,32 @@ export async function writeCloudflareKv({ accountId, namespaceId, apiToken, key,
   if (!response.ok) throw new Error(`Cloudflare KV write failed with ${response.status}: ${(await response.text()).slice(0, 240)}`);
   return response.json();
 }
+
+export async function readCollectorEndpoint({ url, token, fetchImpl = fetch }) {
+  if (!url || !token) return null;
+  const response = await fetchImpl(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: "application/json"
+    }
+  });
+  if (response.status === 404 || response.status === 204) return null;
+  if (!response.ok) throw new Error(`Collector endpoint read failed with ${response.status}`);
+  const envelope = await response.json();
+  return envelope?.items ? envelope : null;
+}
+
+export async function writeCollectorEndpoint({ url, token, envelope, fetchImpl = fetch }) {
+  if (!url || !token) throw new Error("Collector endpoint credentials are incomplete");
+  const response = await fetchImpl(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+      Accept: "application/json"
+    },
+    body: JSON.stringify(envelope)
+  });
+  if (!response.ok) throw new Error(`Collector endpoint write failed with ${response.status}: ${(await response.text()).slice(0, 240)}`);
+  return response.json();
+}

@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { activeNewsSources, sourceCountryGeo } from "../functions/api/market-watch.js";
+import { onRequestGet as readIngestedArchive, onRequestPost as ingestArchive } from "../functions/api/market-watch-ingest.js";
 import { parseOpenAlex, runCollector, selectSourceShard } from "../scripts/signal-scout/collector.mjs";
 import { buildFanoutSources } from "../scripts/signal-scout/sources.mjs";
 
@@ -92,4 +93,53 @@ test("collector preserves first-seen time while publishing fresh regional counts
   assert.equal(envelope.collector.sourcesSucceeded, 1);
   assert.equal(envelope.collector.itemsFresh72h, 1);
   assert.equal(envelope.collector.regionCounts["middle-east-africa"], 1);
+});
+
+test("private ingestion rejects anonymous writes and stores valid collector archives", async () => {
+  const token = "test-only-ingestion-token";
+  let stored = null;
+  const env = {
+    SIGNAL_SCOUT_INGEST_TOKEN: token,
+    SIGNAL_STORE: {
+      async get() {
+        return stored ? JSON.parse(stored) : null;
+      },
+      async put(key, value) {
+        assert.equal(key, "signal-scout:archive:v1");
+        stored = value;
+      }
+    }
+  };
+  const envelope = {
+    updatedAt: "2026-07-19T12:00:00.000Z",
+    collector: { version: 1, catalogTotal: 168 },
+    items: [{
+      id: "signal-private-ingest",
+      title: "Agentic AI platform expands in Kenya",
+      url: "https://example.ke/agent-platform",
+      source: "Kenya Technology Desk",
+      publishedAt: "2026-07-19T11:00:00.000Z",
+      surfacedAt: "2026-07-19T12:00:00.000Z"
+    }]
+  };
+  const unauthorized = await ingestArchive({
+    request: new Request("https://example.com/api/market-watch-ingest", { method: "POST", body: JSON.stringify(envelope) }),
+    env
+  });
+  const accepted = await ingestArchive({
+    request: new Request("https://example.com/api/market-watch-ingest", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify(envelope)
+    }),
+    env
+  });
+  const restored = await readIngestedArchive({
+    request: new Request("https://example.com/api/market-watch-ingest", { headers: { Authorization: `Bearer ${token}` } }),
+    env
+  });
+
+  assert.equal(unauthorized.status, 401);
+  assert.equal(accepted.status, 200);
+  assert.equal((await restored.json()).items[0].id, "signal-private-ingest");
 });

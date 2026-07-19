@@ -826,4 +826,4 @@ export async function onRequestGet(context) {
   return response;
 }
 
-export { SIGNAL_WINDOW_HOURS, activeNewsSources, categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo };
+export { SIGNAL_WINDOW_HOURS, STORE_KEY, activeNewsSources, categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo };
