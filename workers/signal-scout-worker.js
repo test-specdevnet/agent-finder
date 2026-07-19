@@ -1,14 +1,8 @@
 import { activeNewsSources, sourceCountryGeo } from "../functions/api/market-watch.js";
-import { runCollector, selectSourceShard } from "../scripts/signal-scout/collector.mjs";
+import { runCollector } from "../scripts/signal-scout/collector.mjs";
 import { buildFanoutSources } from "../scripts/signal-scout/sources.mjs";
 
 const STORE_KEY = "signal-scout:archive:v1";
-const SHARD_COUNT = 5;
-const SWEEP_INTERVAL_MS = 5 * 60 * 1000;
-
-function scheduledShardIndex(scheduledTime = Date.now()) {
-  return Math.floor(Number(scheduledTime) / SWEEP_INTERVAL_MS) % SHARD_COUNT;
-}
 
 function workerCatalog(now) {
   return buildFanoutSources({
@@ -17,9 +11,12 @@ function workerCatalog(now) {
     now
   }).map((source) => ({
     ...source,
-    schedule: "sharded",
     maxAttempts: 1
   }));
+}
+
+function workerSafeSources(sources) {
+  return sources.filter((source) => source.kind === "curated" || !String(source.url || "").includes("news.google.com"));
 }
 
 export default {
@@ -27,16 +24,15 @@ export default {
     context.waitUntil((async () => {
       const now = Number(controller.scheduledTime || Date.now());
       const catalogSources = workerCatalog(now);
-      const shardIndex = scheduledShardIndex(now);
-      const selectedSources = selectSourceShard(catalogSources, shardIndex, SHARD_COUNT);
+      const selectedSources = workerSafeSources(catalogSources);
       const historicalEnvelope = await env.SIGNAL_STORE.get(STORE_KEY, { type: "json" }) || {};
       const envelope = await runCollector({
         catalogSources,
         selectedSources,
         historicalEnvelope,
         now,
-        shardIndex,
-        shardCount: SHARD_COUNT,
+        shardIndex: 0,
+        shardCount: 1,
         concurrency: 8
       });
       await env.SIGNAL_STORE.put(STORE_KEY, JSON.stringify(envelope), { expirationTtl: 60 * 24 * 60 * 60 });
@@ -44,4 +40,4 @@ export default {
   }
 };
 
-export { SHARD_COUNT, scheduledShardIndex, workerCatalog };
+export { workerCatalog, workerSafeSources };

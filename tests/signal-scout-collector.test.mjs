@@ -5,7 +5,7 @@ import { activeNewsSources, sourceCountryGeo } from "../functions/api/market-wat
 import { onRequestGet as readIngestedArchive, onRequestPost as ingestArchive } from "../functions/api/market-watch-ingest.js";
 import { parseOpenAlex, runCollector, selectSourceShard } from "../scripts/signal-scout/collector.mjs";
 import { buildFanoutSources } from "../scripts/signal-scout/sources.mjs";
-import { SHARD_COUNT, scheduledShardIndex, workerCatalog } from "../workers/signal-scout-worker.js";
+import { workerCatalog, workerSafeSources } from "../workers/signal-scout-worker.js";
 
 test("the fanout catalog covers at least 160 endpoints and every market region", () => {
   const sources = buildFanoutSources({
@@ -36,17 +36,13 @@ test("sharding repeats core sources and distributes regional searches", () => {
   assert.equal(regionalIds.size, 30);
 });
 
-test("the Cloudflare cron collector stays below the external subrequest ceiling", () => {
+test("the Cloudflare cron collector uses only Worker-safe sources below the subrequest ceiling", () => {
   const now = Date.parse("2026-07-19T12:00:00Z");
-  const sources = workerCatalog(now);
-  const shardSizes = Array.from({ length: SHARD_COUNT }, (_, index) => {
-    const shard = selectSourceShard(sources, index, SHARD_COUNT);
-    return shard.filter((source) => source.kind !== "curated").length;
-  });
+  const sources = workerSafeSources(workerCatalog(now));
+  const externalSources = sources.filter((source) => source.kind !== "curated");
 
-  assert.equal(SHARD_COUNT, 5);
-  assert.ok(shardSizes.every((count) => count <= 45));
-  assert.equal(scheduledShardIndex(now + 5 * 60 * 1000), (scheduledShardIndex(now) + 1) % SHARD_COUNT);
+  assert.ok(externalSources.length <= 45);
+  assert.ok(externalSources.every((source) => !source.url?.includes("news.google.com")));
 });
 
 test("OpenAlex records use institution country geography", () => {
