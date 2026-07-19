@@ -70,7 +70,8 @@ class HostQueue {
 
 async function fetchWithRetry(source, fetchImpl, options = {}) {
   let lastError;
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  const attempts = Math.max(1, Number(source.maxAttempts || 3));
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), Number(source.timeoutMs || 15000));
     try {
@@ -88,7 +89,7 @@ async function fetchWithRetry(source, fetchImpl, options = {}) {
       lastError = new Error(`HTTP ${response.status}`);
     } catch (error) {
       lastError = error;
-      if (attempt === 2) break;
+      if (attempt === attempts - 1) break;
     } finally {
       clearTimeout(timeout);
     }

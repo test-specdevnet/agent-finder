@@ -2,7 +2,7 @@ name: Signal Scout sweep
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -25,11 +25,6 @@ jobs:
         with:
           node-version: 22
 
-      - name: Select source shard
-        id: shard
-        shell: bash
-        run: echo "index=$((GITHUB_RUN_NUMBER % 3))" >> "$GITHUB_OUTPUT"
-
       - name: Collect and publish signals
         shell: bash
         env:
@@ -37,8 +32,8 @@ jobs:
         run: |
           args=(
             --output=out/signal-scout.json
-            --shard-count=3
-            --shard-index=${{ steps.shard.outputs.index }}
+            --shard-count=1
+            --shard-index=0
             --concurrency=10
           )
           if [[ -n "$SIGNAL_SCOUT_INGEST_TOKEN" ]]; then

@@ -28,8 +28,9 @@ Model and coding-agent benchmarks remain in the source ledger so model capabilit
 - `market-data.js` provides verified archive context while the first live sweep loads.
 - `app.js` handles filtering, requirement matching, comparison, profiles, source views, geographic signal inference, and Data Steward rules.
 - `scripts/signal-scout.mjs` runs the high-fanout collector outside the Cloudflare request path and publishes one normalized archive to Workers KV.
+- `workers/signal-scout-worker.js` is the reliable five-minute Cloudflare Cron backbone. It rotates the catalog through five bounded shards so every source is checked within about 25 minutes without exceeding Worker subrequest limits.
 - `functions/api/market-watch.js` merges that archive with a smaller live safety sweep at `/api/market-watch`, applies multilingual matching, balances coverage across sources and platforms, reports collector health, and caches healthy responses for five minutes at the edge.
-- `.github/workflows/signal-scout.yml` runs Signal Scout every five minutes even when nobody has AgentFinder open.
+- `.github/workflows/signal-scout.yml` performs a complete 168-source sweep each hour as an independent high-fanout audit and recovery path.
 - `vendor/globe.gl.min.js` is a pinned Globe.GL 2.46.1 build used for the Three.js market globe.
 - `assets/world-countries.geojson` contains Natural Earth 1:110m country boundaries.
 - Source facts were checked on July 16, 2026.
@@ -54,7 +55,7 @@ Add this encrypted secret to both the Pages project and GitHub Actions:
 
 The GitHub workflow does not need a Cloudflare account token. It reads and writes the normalized archive through the authenticated ingestion route, which can only access the bound `SIGNAL_STORE` namespace. Without the ingestion secret, scheduled runs still collect, normalize, and upload a seven-day workflow artifact, but they do not change the live dashboard. With it, each run reads the previous archive, preserves every signal's first-seen timestamp, and publishes the merged result to KV. The public endpoint picks up the archive on its next five-minute cache window, avoiding stale KV replicas immediately after a write.
 
-Signal Scout polls its same-origin endpoint every five minutes while the app is open. The GitHub collector monitors about 168 endpoints: direct official and regional publishers, 128 Google News country-edition searches, GDELT, OpenAlex, Crossref, and arXiv. Core sources run every five minutes; localized searches are split across three deterministic shards, giving the full regional catalog a roughly 15-minute sweep cycle without Cloudflare request limits.
+Signal Scout polls its same-origin endpoint every five minutes while the app is open. The collector catalog monitors about 168 endpoints: direct official and regional publishers, 128 Google News country-edition searches, GDELT, OpenAlex, Crossref, and arXiv. The Cloudflare Cron Worker runs every five minutes and completes a five-shard catalog rotation in about 25 minutes. GitHub Actions independently checks the complete catalog each hour, removing reliance on either scheduler alone.
 
 Only signals surfaced within the last 72 hours appear as bars on the globe. Signal Scout uses a 14-day discovery horizon so regional feeds can be caught between publication cycles, but each URL receives one fixed 72-hour globe window from the moment it is first surfaced. Older verified records remain available in List view until archive retention removes them; they never count toward the live 3D market view.
 

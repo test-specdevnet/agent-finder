@@ -1,0 +1,14 @@
+name = "agent-finder-signal-scout"
+main = "workers/signal-scout-worker.js"
+compatibility_date = "2026-07-15"
+workers_dev = false
+
+[[kv_namespaces]]
+binding = "SIGNAL_STORE"
+id = "f0333733f5bb4a5c993fc6c7d588ec89"
+
+[triggers]
+crons = ["*/5 * * * *"]
+
+[observability]
+enabled = true
