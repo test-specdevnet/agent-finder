@@ -1,43 +1,17 @@
-import { activeNewsSources, sourceCountryGeo } from "../functions/api/market-watch.js";
-import { runCollector } from "../scripts/signal-scout/collector.mjs";
-import { buildFanoutSources } from "../scripts/signal-scout/sources.mjs";
-
-const STORE_KEY = "signal-scout:archive:v1";
-
-function workerCatalog(now) {
-  return buildFanoutSources({
-    baseSources: activeNewsSources(0),
-    geoResolver: sourceCountryGeo,
-    now
-  }).map((source) => ({
-    ...source,
-    maxAttempts: 1
-  }));
-}
-
-function workerSafeSources(sources) {
-  return sources.filter((source) => source.kind === "curated" || !String(source.url || "").includes("news.google.com"));
-}
+const MARKET_WATCH_URL = "https://agent-finder.pages.dev/api/market-watch";
 
 export default {
   async scheduled(controller, env, context) {
     context.waitUntil((async () => {
-      const now = Number(controller.scheduledTime || Date.now());
-      const catalogSources = workerCatalog(now);
-      const selectedSources = workerSafeSources(catalogSources);
-      const historicalEnvelope = await env.SIGNAL_STORE.get(STORE_KEY, { type: "json" }) || {};
-      const envelope = await runCollector({
-        catalogSources,
-        selectedSources,
-        historicalEnvelope,
-        now,
-        shardIndex: 0,
-        shardCount: 1,
-        concurrency: 8
+      const url = new URL(MARKET_WATCH_URL);
+      url.searchParams.set("scheduled", `cloudflare-${controller.scheduledTime || Date.now()}`);
+      const response = await fetch(url, {
+        headers: { "User-Agent": "AgentFinder-SignalScout-Heartbeat/1.0" }
       });
-      await env.SIGNAL_STORE.put(STORE_KEY, JSON.stringify(envelope), { expirationTtl: 60 * 24 * 60 * 60 });
+      if (!response.ok) throw new Error(`Market Watch heartbeat failed with ${response.status}`);
+      console.log(JSON.stringify({ event: "signal-scout-heartbeat", status: response.status }));
     })());
   }
 };
 
-export { workerCatalog, workerSafeSources };
+export { MARKET_WATCH_URL };

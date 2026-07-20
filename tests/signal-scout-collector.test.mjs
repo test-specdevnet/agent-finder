@@ -5,7 +5,7 @@ import { activeNewsSources, sourceCountryGeo } from "../functions/api/market-wat
 import { onRequestGet as readIngestedArchive, onRequestPost as ingestArchive } from "../functions/api/market-watch-ingest.js";
 import { parseOpenAlex, runCollector, selectSourceShard } from "../scripts/signal-scout/collector.mjs";
 import { buildFanoutSources } from "../scripts/signal-scout/sources.mjs";
-import { workerCatalog, workerSafeSources } from "../workers/signal-scout-worker.js";
+import signalScoutHeartbeat, { MARKET_WATCH_URL } from "../workers/signal-scout-worker.js";
 
 test("the fanout catalog covers at least 160 endpoints and every market region", () => {
   const sources = buildFanoutSources({
@@ -36,13 +36,27 @@ test("sharding repeats core sources and distributes regional searches", () => {
   assert.equal(regionalIds.size, 30);
 });
 
-test("the Cloudflare cron collector uses only Worker-safe sources below the subrequest ceiling", () => {
-  const now = Date.parse("2026-07-19T12:00:00Z");
-  const sources = workerSafeSources(workerCatalog(now));
-  const externalSources = sources.filter((source) => source.kind !== "curated");
+test("the Cloudflare cron heartbeat refreshes Market Watch with one request", async () => {
+  const originalFetch = globalThis.fetch;
+  const requests = [];
+  let scheduledWork;
+  globalThis.fetch = async (url) => {
+    requests.push(String(url));
+    return new Response("{}", { status: 200 });
+  };
+  try {
+    await signalScoutHeartbeat.scheduled(
+      { scheduledTime: Date.parse("2026-07-19T12:00:00Z") },
+      {},
+      { waitUntil(promise) { scheduledWork = promise; } }
+    );
+    await scheduledWork;
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 
-  assert.ok(externalSources.length <= 45);
-  assert.ok(externalSources.every((source) => !source.url?.includes("news.google.com")));
+  assert.equal(requests.length, 1);
+  assert.ok(requests[0].startsWith(`${MARKET_WATCH_URL}?scheduled=cloudflare-`));
 });
 
 test("OpenAlex records use institution country geography", () => {

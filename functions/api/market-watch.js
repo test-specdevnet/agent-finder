@@ -230,7 +230,7 @@ const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
 const CACHE_VERSION = "20260719-20";
 const STORE_KEY = "signal-scout:archive:v1";
-const COLLECTOR_FRESH_MS = 30 * 60 * 1000;
+const COLLECTOR_FRESH_MS = 2 * 60 * 60 * 1000;
 const CORE_FEED_NAMES = new Set([
   "OpenAI",
   "Cloudflare Blog",
@@ -792,6 +792,7 @@ export async function onRequestGet(context) {
       collector: collectorFresh ? {
         status: "live",
         ranAt: collector.ranAt,
+        ageMinutes: Math.max(0, Math.round(collectorAge / 60000)),
         shardIndex: collector.shardIndex,
         shardCount: collector.shardCount,
         catalogTotal: collector.catalogTotal,
