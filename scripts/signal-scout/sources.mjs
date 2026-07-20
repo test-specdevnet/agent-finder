@@ -88,6 +88,7 @@ function regionalSearchSources(geoResolver) {
         weight: 7,
         maxItems: 24,
         timeoutMs: 12000,
+        language,
         geo: location,
         schedule: "sharded"
       };
@@ -119,9 +120,9 @@ function researchSources(now = Date.now()) {
   });
   return [
     { id: "global-gdelt", name: "GDELT Global News Index", kind: "gdelt", weight: 7, timeoutMs: 25000, schedule: "always" },
-    { id: "research-openalex", name: "OpenAlex Agent Research", kind: "openalex", weight: 8, url: `https://api.openalex.org/works?${openAlexParams}`, timeoutMs: 20000, schedule: "always" },
-    { id: "research-crossref", name: "Crossref Agent Research", kind: "crossref", weight: 7, url: `https://api.crossref.org/works?${crossrefParams}`, timeoutMs: 20000, schedule: "always" },
-    { id: "research-arxiv", name: "arXiv Agent Research", kind: "feed", weight: 8, url: `https://export.arxiv.org/api/query?${arxivParams}`, maxItems: 40, timeoutMs: 25000, schedule: "always", geo: null }
+    { id: "research-openalex", name: "OpenAlex Agent Research", kind: "openalex", weight: 8, language: "en", url: `https://api.openalex.org/works?${openAlexParams}`, timeoutMs: 20000, schedule: "always" },
+    { id: "research-crossref", name: "Crossref Agent Research", kind: "crossref", weight: 7, language: "en", url: `https://api.crossref.org/works?${crossrefParams}`, timeoutMs: 20000, schedule: "always" },
+    { id: "research-arxiv", name: "arXiv Agent Research", kind: "feed", weight: 8, language: "en", url: `https://export.arxiv.org/api/query?${arxivParams}`, maxItems: 40, timeoutMs: 25000, schedule: "always", geo: null }
   ];
 }
 

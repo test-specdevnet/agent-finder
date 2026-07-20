@@ -316,7 +316,7 @@ const MARKET_REGIONS = {
 
 const MARKET_SIGNAL_WINDOW_HOURS = 72;
 const MARKET_SIGNAL_WINDOW_MS = MARKET_SIGNAL_WINDOW_HOURS * 36e5;
-const MARKET_CACHE_KEY = "agentfinder-market-cache-v3";
+const MARKET_CACHE_KEY = "agentfinder-market-cache-v4";
 const MARKET_SIGNAL_PALETTES = {
   launch: ["#ff2f88", "#ff4f68", "#ff63b7", "#ef46e8"],
   product: ["#35f0dc", "#2fc4ff", "#43e38b", "#79f5ff"],
@@ -512,6 +512,8 @@ function buildMarketGlobePoints(items) {
 }
 
 function normalizeMarketClientItem(item, index) {
+  const translated = item.translation?.status === "translated" && item.translation?.targetLanguage === "en";
+  if (item.language !== "en" || (!translated && item.translation?.status !== "original-english")) return null;
   const now = Date.now();
   const publishedAt = Number.isNaN(new Date(item.publishedAt).getTime()) ? new Date(now).toISOString() : new Date(item.publishedAt).toISOString();
   const surfacedAt = item.surfacedAt || publishedAt;
@@ -520,6 +522,9 @@ function normalizeMarketClientItem(item, index) {
     title: String(item.title || "Agent market update"),
     summary: String(item.summary || "Signal Scout matched this update to the tracked platform market."),
     url: safeExternalUrl(item.url),
+    originalUrl: safeExternalUrl(item.originalUrl || item.translation?.originalUrl || item.url),
+    language: "en",
+    translation: item.translation,
     source: String(item.source || "Market source"),
     publishedAt,
     surfacedAt,
@@ -532,7 +537,17 @@ function normalizeMarketClientItem(item, index) {
 }
 
 function useMarketSeed() {
-  state.market.items = MARKET_WATCH_SEED.map((item, index) => normalizeMarketClientItem(item, index));
+  state.market.items = MARKET_WATCH_SEED.map((item, index) => normalizeMarketClientItem({
+    ...item,
+    language: "en",
+    translation: {
+      status: "original-english",
+      provider: "source",
+      sourceLanguage: "en",
+      targetLanguage: "en",
+      originalUrl: item.url
+    }
+  }, index)).filter(Boolean);
   state.market.agent = {
     status: "ready",
     mode: "verified archive",
@@ -547,7 +562,8 @@ function useMarketSeed() {
 function storeMarketPayload(payload) {
   try {
     const previous = JSON.parse(localStorage.getItem(MARKET_CACHE_KEY) || "null");
-    const combined = payload.items.concat(Array.isArray(previous?.items) ? previous.items : []);
+    const combined = payload.items.concat(Array.isArray(previous?.items) ? previous.items : [])
+      .filter((item) => item.language === "en" && ["translated", "original-english"].includes(item.translation?.status));
     const seen = new Set();
     const items = combined
       .filter((item) => {
@@ -574,7 +590,7 @@ function useCachedMarketWatch() {
   try {
     const payload = JSON.parse(localStorage.getItem(MARKET_CACHE_KEY) || "null");
     if (!Array.isArray(payload?.items)) return false;
-    const items = payload.items.map((item, index) => normalizeMarketClientItem(item, index));
+    const items = payload.items.map((item, index) => normalizeMarketClientItem(item, index)).filter(Boolean);
     const freshItems = items.filter((item) => Date.now() - new Date(item.surfacedAt).getTime() <= MARKET_SIGNAL_WINDOW_MS);
     if (!freshItems.length) return false;
     state.market.items = items;
@@ -599,12 +615,20 @@ function getMarketCollections() {
   return { sorted, fresh, featured, archive };
 }
 
+function marketSourceLabel(item) {
+  return item.translation?.status === "translated" ? `${item.source} / English translation` : item.source;
+}
+
+function marketSourceAction(item) {
+  return item.translation?.status === "translated" ? "Open English source" : "Open source";
+}
+
 function renderThoughtBubbles(featured) {
   els.thoughtBubbles.innerHTML = featured.map((item, index) => `
     <a class="thought-bubble thought-${item.category}" data-slot="${index + 1}" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" style="--float-delay:${(index * -0.73).toFixed(2)}s;--float-duration:${8 + (index % 4) * 1.1}s">
       <span class="thought-signal">${escapeHtml(item.signal)}</span>
       <strong>${escapeHtml(item.title)}</strong>
-      <small>${escapeHtml(item.source)} / ${formatRelativeTime(item.surfacedAt)}</small>
+      <small>${escapeHtml(marketSourceLabel(item))} / ${formatRelativeTime(item.surfacedAt)}</small>
     </a>`).join("");
   els.thoughtEmpty.hidden = featured.length > 0;
 }
@@ -622,12 +646,12 @@ function renderNewswire(archive) {
       <time datetime="${escapeHtml(item.publishedAt)}"><strong>${formatRelativeTime(item.publishedAt)}</strong><small>${marketDate(item.publishedAt)}</small></time>
       <span class="newswire-category category-${item.category}">${labelize(item.category)}</span>
       <span class="newswire-story">
-        <small>${escapeHtml(item.source)}</small>
+        <small>${escapeHtml(marketSourceLabel(item))}</small>
         <strong>${escapeHtml(item.title)}</strong>
         <span>${escapeHtml(item.summary)}</span>
       </span>
       <span class="newswire-platforms">${item.platforms.length ? item.platforms.map((platform) => `<b>${escapeHtml(platform)}</b>`).join("") : "<b>Agent market</b>"}</span>
-      <span class="newswire-open">Open source</span>
+      <span class="newswire-open">${marketSourceAction(item)}</span>
     </a>`).join("");
 }
 
@@ -647,14 +671,14 @@ function renderGlobeInspector(point) {
     <span class="inspector-category category-${item.category}">${escapeHtml(labelize(item.category))} / ${escapeHtml(point.role)}</span>
     <h4>${escapeHtml(item.title)}</h4>
     <p>${escapeHtml(item.summary)}</p>
-    <span class="inspector-meta">${escapeHtml(item.source)} / ${formatRelativeTime(item.surfacedAt)} / ${escapeHtml(point.confidence)} location</span>
+    <span class="inspector-meta">${escapeHtml(marketSourceLabel(item))} / ${formatRelativeTime(item.surfacedAt)} / ${escapeHtml(point.confidence)} location</span>
     <div class="inspector-platforms">${item.platforms.length ? item.platforms.map((platform) => `<span>${escapeHtml(platform)}</span>`).join("") : "<span>Agent market</span>"}</div>
-    <a class="inspector-open" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">Open original source</a>
+    <a class="inspector-open" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer">${marketSourceAction(item)}</a>
     ${related.length ? `<div class="inspector-more"><small>${Math.max(0, (point.clusterItems || point.items).length - 1)} more at this location</small>${related.map((relatedItem) => `<a href="${escapeHtml(relatedItem.url)}" target="_blank" rel="noreferrer">${escapeHtml(relatedItem.title)}</a>`).join("")}</div>` : ""}`;
 }
 
 function marketPointLabel(point) {
-  return `<div style="max-width:260px;padding:8px 10px;color:#fbfbff;background:rgba(7,8,16,.92);border:1px solid rgba(255,255,255,.18);border-radius:5px;font:600 11px/1.4 Inter,system-ui,sans-serif"><strong style="display:block;color:${escapeHtml(point.color)}">${escapeHtml(point.label)}</strong><span>${escapeHtml(point.latest.title)}</span><small style="display:block;margin-top:4px;opacity:.65">Signal ${point.clusterIndex} of ${point.clusterSize} here / ${escapeHtml(point.latest.source)} / ${formatRelativeTime(point.latest.surfacedAt)}</small></div>`;
+  return `<div style="max-width:260px;padding:8px 10px;color:#fbfbff;background:rgba(7,8,16,.92);border:1px solid rgba(255,255,255,.18);border-radius:5px;font:600 11px/1.4 Inter,system-ui,sans-serif"><strong style="display:block;color:${escapeHtml(point.color)}">${escapeHtml(point.label)}</strong><span>${escapeHtml(point.latest.title)}</span><small style="display:block;margin-top:4px;opacity:.65">Signal ${point.clusterIndex} of ${point.clusterSize} here / ${escapeHtml(marketSourceLabel(point.latest))} / ${formatRelativeTime(point.latest.surfacedAt)}</small></div>`;
 }
 
 function marketCountryId(country) {
@@ -1006,7 +1030,7 @@ async function loadMarketWatch(options = {}) {
     const payload = await response.json();
     if (!Array.isArray(payload.items) || payload.items.length === 0) throw new Error("Market feed is empty");
     const cachedItems = storeMarketPayload(payload);
-    state.market.items = cachedItems.map((item, index) => normalizeMarketClientItem(item, index));
+    state.market.items = cachedItems.map((item, index) => normalizeMarketClientItem(item, index)).filter(Boolean);
     state.market.agent = payload.agent || {};
     state.market.fallback = false;
     renderMarketWatch();

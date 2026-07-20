@@ -2,7 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 
 import { activeNewsSources, sourceCountryGeo } from "../functions/api/market-watch.js";
-import { readCloudflareKv, readCollectorEndpoint, runCollector, selectSourceShard, writeCloudflareKv, writeCollectorEndpoint } from "./signal-scout/collector.mjs";
+import { createTranslationClient, readCloudflareKv, readCollectorEndpoint, runCollector, selectSourceShard, writeCloudflareKv, writeCollectorEndpoint } from "./signal-scout/collector.mjs";
 import { buildFanoutSources } from "./signal-scout/sources.mjs";
 
 const STORE_KEY = "signal-scout:archive:v1";
@@ -28,6 +28,7 @@ const shardCount = Math.max(1, Number(args.get("shard-count") || process.env.SIG
 const shardIndex = Number(args.get("shard-index") || process.env.SIGNAL_SCOUT_SHARD_INDEX || 0);
 const shouldPublish = args.has("publish-kv");
 const publishEndpoint = args.get("publish-endpoint") || null;
+const translationEndpoint = args.get("translation-endpoint") || (publishEndpoint ? publishEndpoint.replace(/market-watch-ingest\/?$/, "market-watch-translate") : null);
 const ingestToken = process.env.SIGNAL_SCOUT_INGEST_TOKEN;
 if (shouldPublish && publishEndpoint) throw new Error("Choose either --publish-kv or --publish-endpoint, not both");
 if (publishEndpoint && !ingestToken) throw new Error("SIGNAL_SCOUT_INGEST_TOKEN is required for endpoint publishing");
@@ -57,7 +58,8 @@ const envelope = await runCollector({
   now,
   shardIndex,
   shardCount,
-  concurrency: Number(args.get("concurrency") || 10)
+  concurrency: Number(args.get("concurrency") || 10),
+  translateBatch: createTranslationClient({ url: translationEndpoint, token: ingestToken })
 });
 
 await mkdir(dirname(outputPath), { recursive: true });
@@ -76,6 +78,9 @@ process.stdout.write(`${JSON.stringify({
   failed: envelope.collector.sourcesFailed.length,
   collected: envelope.collector.itemsCollected,
   retained: envelope.items.length,
+  translated: envelope.collector.itemsTranslated,
+  translationReused: envelope.collector.translationsReused,
+  translationRejected: envelope.collector.translationsRejected,
   fresh72h: envelope.collector.itemsFresh72h,
   regions: envelope.collector.regionCounts
 })}\n`);

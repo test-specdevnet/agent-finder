@@ -13,6 +13,7 @@ The app is dependency-free and deploys as a static site from the repository root
 - Live Market Watch with a strict rolling 72-hour thought stream and 3D signal atlas.
 - One animated, brand-colored bar per geographic insight, clickable country focus, regional camera presets, source inspection, zoom controls, and a complete list fallback.
 - Signal Scout, a scheduled news agent that matches incoming coverage against the 64 tracked platform names, deduplicates, geocodes, categorizes, and ranks each item.
+- English-only publication enforcement: foreign-language headlines and summaries are translated before ingestion, open through an English-capable source view, and are rejected if translation fails.
 - MIT AI Agent Index, AI Agents List, Artificial Analysis, and cookie.fun as distinct research and discovery signals.
 - Optional local Data Steward mode for prioritizing opaque pricing and incomplete platform records.
 
@@ -30,6 +31,7 @@ Model and coding-agent benchmarks remain in the source ledger so model capabilit
 - `scripts/signal-scout.mjs` runs the high-fanout collector outside the Cloudflare request path and publishes one normalized archive to Workers KV.
 - `workers/signal-scout-worker.js` is a lightweight five-minute Cloudflare Cron heartbeat. It refreshes the direct-source Pages sweep and edge cache between full high-fanout runs while staying beneath Free-plan Cron CPU limits.
 - `functions/api/market-watch.js` merges that archive with a smaller live safety sweep at `/api/market-watch`, applies multilingual matching, balances coverage across sources and platforms, reports collector health, and caches healthy responses for five minutes at the edge.
+- `functions/api/market-watch-translate.js` is the private Workers AI translation gateway used by scheduled collection. It is authenticated with the same app-only ingestion secret.
 - `.github/workflows/signal-scout.yml` performs a complete 168-source sweep each hour as an independent high-fanout audit and recovery path.
 - `vendor/globe.gl.min.js` is a pinned Globe.GL 2.46.1 build used for the Three.js market globe.
 - `assets/world-countries.geojson` contains Natural Earth 1:110m country boundaries.
@@ -45,7 +47,7 @@ Use these settings:
 - Build command: leave blank
 - Build output directory: `/`
 
-Market Watch works immediately with public-source discovery plus deterministic matching and classification. A Workers AI binding named `AI` remains optional for tighter summaries and classification.
+Market Watch works immediately with English public-source discovery plus deterministic matching and classification. The Workers AI binding named `AI` is required for foreign-language coverage; without it, those signals are excluded rather than surfaced untranslated.
 
 For a persistent rolling archive, create a Workers KV namespace and bind it to the Pages project as `SIGNAL_STORE`. Use that namespace's ID for the scheduled collector so the Pages Function and the collector share the `signal-scout:archive:v1` record.
 
@@ -54,6 +56,8 @@ Add this encrypted secret to both the Pages project and GitHub Actions:
 - `SIGNAL_SCOUT_INGEST_TOKEN`: a random app-only credential used by the private `/api/market-watch-ingest` route.
 
 The GitHub workflow does not need a Cloudflare account token. It reads and writes the normalized archive through the authenticated ingestion route, which can only access the bound `SIGNAL_STORE` namespace. Without the ingestion secret, scheduled runs still collect, normalize, and upload a seven-day workflow artifact, but they do not change the live dashboard. With it, each run reads the previous archive, preserves every signal's first-seen timestamp, and publishes the merged result to KV. The public endpoint picks up the archive on its next five-minute cache window, avoiding stale KV replicas immediately after a write.
+
+Every published record carries explicit language and translation metadata. Non-English copy is translated by `@cf/meta/m2m100-1.2b`; its public link is rewritten to Google Translate's English webpage view while `originalUrl` remains in the normalized record for provenance. Both the collector and private ingestion route fail closed when this contract is incomplete.
 
 Signal Scout polls its same-origin endpoint every five minutes while the app is open. The collector catalog monitors about 168 endpoints: direct official and regional publishers, 128 Google News country-edition searches, GDELT, OpenAlex, Crossref, and arXiv. GitHub Actions checks the complete catalog each hour and writes the normalized KV archive. A minimal Cloudflare Cron heartbeat refreshes the direct-source safety sweep and public edge cache every five minutes without doing CPU-heavy feed parsing inside the Cron Worker.
 

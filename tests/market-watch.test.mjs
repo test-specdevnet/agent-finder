@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { SIGNAL_WINDOW_HOURS, activeNewsSources, dedupe, globalNewsSources, normalizeItem, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo } from "../functions/api/market-watch.js";
+import { SIGNAL_WINDOW_HOURS, activeNewsSources, dedupe, englishTranslationUrl, globalNewsSources, normalizeItem as normalizeMarketItem, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo } from "../functions/api/market-watch.js";
+
+function normalizeItem(raw, ...rest) {
+  return normalizeMarketItem({ language: "en", ...raw }, ...rest);
+}
 
 test("platform-owned feeds carry their platform into parsed items", () => {
   const xml = `
@@ -209,20 +213,51 @@ test("each sweep stays below the Worker external subrequest budget", () => {
   assert.ok(externalSources.every((source) => source.kind !== "gdelt"));
 });
 
-test("multilingual agent coverage is retained and deduped safely", () => {
+test("untranslated foreign-language signals are rejected", () => {
   const german = normalizeItem({
     title: "Neue KI-Agenten-Plattform startet in Deutschland",
     description: "Unternehmen bauen autonome Arbeitsabläufe.",
     url: "https://example.de/ki-agenten",
+    language: "de",
     publishedAt: "2026-07-18T12:00:00Z"
   }, Date.parse("2026-07-18T13:00:00Z"));
-  const japanese = dedupe([
-    { title: "AIエージェント市場が拡大", url: "https://example.jp/one" },
-    { title: "自律型AIプラットフォームを発表", url: "https://example.jp/two" }
-  ]);
 
-  assert.ok(german);
-  assert.equal(japanese.length, 2);
+  assert.equal(german, null);
+});
+
+test("translated signals publish English copy through an English source view", () => {
+  const originalUrl = "https://example.jp/agent-market";
+  const translated = normalizeMarketItem({
+    title: "AI agent market expands in Japan",
+    description: "Companies are increasing production deployments of autonomous agents.",
+    originalTitle: "AIエージェント市場が日本で拡大",
+    originalSummary: "企業は自律型エージェントの本番導入を増やしています。",
+    originalUrl,
+    url: originalUrl,
+    language: "en",
+    translation: {
+      status: "translated",
+      provider: "Cloudflare Workers AI / Meta M2M100",
+      sourceLanguage: "ja",
+      targetLanguage: "en",
+      originalUrl
+    },
+    publishedAt: "2026-07-18T12:00:00Z"
+  }, Date.parse("2026-07-18T13:00:00Z"));
+
+  assert.equal(translated.title, "AI agent market expands in Japan");
+  assert.equal(translated.url, englishTranslationUrl(originalUrl));
+  assert.equal(translated.originalUrl, originalUrl);
+  assert.equal(translated.translation.status, "translated");
+});
+
+test("translated source views dedupe by original article URL", () => {
+  const items = [
+    { title: "Agent platform launches in Japan", url: englishTranslationUrl("https://example.jp/one"), originalUrl: "https://example.jp/one" },
+    { title: "Agent investment rises in Japan", url: englishTranslationUrl("https://example.jp/two"), originalUrl: "https://example.jp/two" }
+  ];
+
+  assert.equal(dedupe(items).length, 2);
 });
 
 test("expanded archives preserve source diversity", () => {

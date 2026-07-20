@@ -105,7 +105,7 @@ const CURATED_REGIONAL_SOURCES = [
         geo: { label: "Latin America", lat: -15, lng: -60, region: "latin-america", role: "Affected market", confidence: "source", spread: 8 }
       },
       {
-        title: "Agentes de IA: o Brasil acelera, mas ainda nao sabe medir o retorno",
+        title: "AI agents: Brazil accelerates but still cannot measure returns",
         description: "Brazilian market analysis reports four in ten companies already invest in AI agents while ROI measurement remains a major deployment gap.",
         url: "https://tiinside.com.br/en/10/07/2026/agentes-de-ia-o-brasil-acelera-mas-ainda-nao-sabe-medir-o-retorno/",
         source: "TI Inside",
@@ -231,6 +231,14 @@ const MAX_PLATFORM_ITEMS = 20;
 const CACHE_VERSION = "20260719-20";
 const STORE_KEY = "signal-scout:archive:v1";
 const COLLECTOR_FRESH_MS = 2 * 60 * 60 * 1000;
+const FOREIGN_SCRIPT_PATTERN = /[\p{Script=Arabic}\p{Script=Armenian}\p{Script=Bengali}\p{Script=Cyrillic}\p{Script=Devanagari}\p{Script=Georgian}\p{Script=Greek}\p{Script=Gujarati}\p{Script=Gurmukhi}\p{Script=Han}\p{Script=Hangul}\p{Script=Hebrew}\p{Script=Hiragana}\p{Script=Kannada}\p{Script=Katakana}\p{Script=Khmer}\p{Script=Lao}\p{Script=Malayalam}\p{Script=Myanmar}\p{Script=Oriya}\p{Script=Sinhala}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Thai}]/u;
+const LANGUAGE_ALIASES = {
+  english: "en", french: "fr", german: "de", spanish: "es", portuguese: "pt", italian: "it", dutch: "nl",
+  danish: "da", norwegian: "no", swedish: "sv", finnish: "fi", estonian: "et", polish: "pl", czech: "cs",
+  romanian: "ro", greek: "el", ukrainian: "uk", russian: "ru", turkish: "tr", japanese: "ja", korean: "ko",
+  chinese: "zh", indonesian: "id", thai: "th", vietnamese: "vi", arabic: "ar", hebrew: "he", hindi: "hi",
+  bengali: "bn", malay: "ms", filipino: "tl"
+};
 const CORE_FEED_NAMES = new Set([
   "OpenAI",
   "Cloudflare Blog",
@@ -261,6 +269,42 @@ function cleanText(value = "") {
     .replace(/<[^>]+>/g, " ")
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function normalizeLanguage(value = "") {
+  const language = cleanText(value).toLowerCase().replace(/_/g, "-").split("-")[0];
+  return LANGUAGE_ALIASES[language] || language;
+}
+
+function isEnglishLanguage(value = "") {
+  return normalizeLanguage(value) === "en";
+}
+
+function hasForeignScript(value = "") {
+  return FOREIGN_SCRIPT_PATTERN.test(cleanText(value));
+}
+
+function englishTranslationUrl(value = "") {
+  try {
+    const original = new URL(value);
+    if (!/^https?:$/.test(original.protocol)) return "";
+    const translated = new URL("https://translate.google.com/translate");
+    translated.searchParams.set("sl", "auto");
+    translated.searchParams.set("tl", "en");
+    translated.searchParams.set("u", original.toString());
+    return translated.toString();
+  } catch {
+    return "";
+  }
+}
+
+function isEnglishPublicationReady(raw = {}) {
+  const translation = raw.translation || {};
+  const translated = translation.status === "translated" && isEnglishLanguage(translation.targetLanguage);
+  const sourceLanguage = normalizeLanguage(translation.sourceLanguage || raw.language);
+  const copy = `${raw.title || ""} ${raw.description || raw.summary || ""}`;
+  if (translated) return Boolean(raw.originalUrl || translation.originalUrl) && sourceLanguage && !isEnglishLanguage(sourceLanguage) && !hasForeignScript(copy);
+  return isEnglishLanguage(sourceLanguage) && !hasForeignScript(copy);
 }
 
 function readTag(block, names) {
@@ -295,6 +339,8 @@ function parseFeed(xml, feed) {
       sourceWeight: feed.weight,
       platforms: feed.platforms || [],
       geo: feed.geo || null,
+      language: normalizeLanguage(feed.language),
+      summaryLanguage: normalizeLanguage(feed.language),
       release: Boolean(feed.release)
     };
   }).filter((item) => item.title && item.url);
@@ -346,7 +392,7 @@ function signalLabel(category, text) {
 function isRepositoryChurn(raw = {}) {
   const source = cleanText(raw.source);
   const title = cleanText(raw.title);
-  const url = String(raw.url || "");
+  const url = String(raw.originalUrl || raw.translation?.originalUrl || raw.url || "");
   return Boolean(raw.release)
     || /\b(?:releases?|commits?)\b/i.test(source)
     || /github\.com\/[^/]+\/[^/]+\/(?:releases|commit|commits)(?:\/|$)/i.test(url)
@@ -357,6 +403,7 @@ function isRepositoryChurn(raw = {}) {
 
 function normalizeItem(raw, now = Date.now(), maxAgeDays = MAX_ITEM_AGE_DAYS) {
   if (isRepositoryChurn(raw)) return null;
+  if (!isEnglishPublicationReady(raw)) return null;
   const title = cleanText(raw.title);
   const description = cleanText(raw.description || raw.summary).slice(0, 420);
   const combined = `${title} ${description}`;
@@ -384,11 +431,39 @@ function normalizeItem(raw, now = Date.now(), maxAgeDays = MAX_ITEM_AGE_DAYS) {
         ...(Number.isFinite(Number(raw.geo.spread)) ? { spread: Number(raw.geo.spread) } : {})
       }
     : null;
+  const rawTranslation = raw.translation || {};
+  const translated = rawTranslation.status === "translated";
+  const originalUrl = String(raw.originalUrl || rawTranslation.originalUrl || raw.url || "");
+  const publicUrl = translated ? englishTranslationUrl(originalUrl) : String(raw.url || originalUrl);
+  if (!publicUrl) return null;
+  const sourceLanguage = normalizeLanguage(rawTranslation.sourceLanguage || raw.language || "en");
+  const translation = translated
+    ? {
+        status: "translated",
+        provider: cleanText(rawTranslation.provider) || "Cloudflare Workers AI",
+        sourceLanguage,
+        targetLanguage: "en",
+        originalUrl
+      }
+    : {
+        status: "original-english",
+        provider: "source",
+        sourceLanguage: "en",
+        targetLanguage: "en",
+        originalUrl
+      };
   return {
-    id: raw.id || stableId(`${title}|${raw.url}`),
+    id: raw.id || stableId(`${title}|${originalUrl}`),
     title,
     summary: description || `Signal Scout matched this ${category} item to the tracked agent platform market.`,
-    url: raw.url,
+    url: publicUrl,
+    originalUrl,
+    ...(translated ? {
+      originalTitle: cleanText(raw.originalTitle || rawTranslation.originalTitle),
+      originalSummary: cleanText(raw.originalSummary || rawTranslation.originalSummary).slice(0, 420)
+    } : {}),
+    language: "en",
+    translation,
     source: cleanText(raw.source) || "Market source",
     publishedAt,
     surfacedAt: normalizeDate(raw.surfacedAt) || new Date(now).toISOString(),
@@ -406,7 +481,7 @@ function dedupe(items) {
   const seenUrls = new Set();
   return items.filter((item) => {
     const titleKey = item.title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    const urlKey = item.url.split("?")[0].replace(/\/$/, "");
+    const urlKey = canonicalUrl(item.originalUrl || item.translation?.originalUrl || item.url);
     if (seenTitles.has(titleKey) || seenUrls.has(urlKey)) return false;
     seenTitles.add(titleKey);
     seenUrls.add(urlKey);
@@ -430,14 +505,14 @@ function preserveSurfacedAt(items, historicalItems) {
   historicalItems.forEach((item) => {
     const surfacedAt = normalizeDate(item.surfacedAt);
     if (!surfacedAt) return;
-    [item.id, canonicalUrl(item.url)].filter(Boolean).forEach((key) => {
+    [item.id, canonicalUrl(item.originalUrl || item.translation?.originalUrl || item.url)].filter(Boolean).forEach((key) => {
       const previous = firstSeen.get(key);
       if (!previous || new Date(surfacedAt) < new Date(previous)) firstSeen.set(key, surfacedAt);
     });
   });
 
   return items.map((item) => {
-    const previous = firstSeen.get(item.id) || firstSeen.get(canonicalUrl(item.url));
+    const previous = firstSeen.get(item.id) || firstSeen.get(canonicalUrl(item.originalUrl || item.translation?.originalUrl || item.url));
     return previous ? { ...item, surfacedAt: previous } : item;
   });
 }
@@ -558,6 +633,7 @@ function regionalNewsSources() {
       weight: 7,
       timeoutMs: 6500,
       maxItems: 18,
+      language: locale.language,
       geo: geo ? { ...geo, role: "Regional search", confidence: "search locale" } : null
     };
   });
@@ -581,6 +657,8 @@ function parseGdeltArticles(payload, source = {}) {
       source: cleanText(article.domain) || source.name || "GDELT Global News Index",
       publishedAt,
       sourceWeight: source.weight || 7,
+      language: normalizeLanguage(article.language || source.language),
+      summaryLanguage: "en",
       geo: sourceCountryGeo(country)
     };
   }).filter(Boolean);
@@ -605,8 +683,12 @@ function globalNewsSources() {
 }
 
 function activeNewsSources(bucket = 0) {
-  const eligibleFeeds = FEEDS.filter((feed) => !feed.release);
-  return eligibleFeeds.concat(CURATED_REGIONAL_SOURCES);
+  const eligibleFeeds = FEEDS.filter((feed) => !feed.release).map((feed) => ({ ...feed, language: feed.language || "en" }));
+  const curated = CURATED_REGIONAL_SOURCES.map((source) => ({
+    ...source,
+    items: (source.items || []).map((item) => ({ ...item, language: item.language || "en" }))
+  }));
+  return eligibleFeeds.concat(curated);
 }
 
 async function collectFeed(feed) {
@@ -625,7 +707,7 @@ async function collectX(token) {
   const params = new URLSearchParams({
     query,
     max_results: "100",
-    "tweet.fields": "created_at,public_metrics,author_id,geo",
+    "tweet.fields": "created_at,public_metrics,author_id,geo,lang",
     expansions: "author_id,geo.place_id",
     "user.fields": "name,username",
     "place.fields": "country,country_code,geo,name,place_type"
@@ -647,6 +729,7 @@ async function collectX(token) {
       url: `https://x.com/${author?.username || "i"}/status/${post.id}`,
       source: author?.name ? `${author.name} on X` : "X",
       publishedAt: post.created_at,
+      language: normalizeLanguage(post.lang),
       sourceWeight: 5,
       geo: sourceCountryGeo(place?.country),
       engagement: Number(metrics.like_count || 0) + Number(metrics.retweet_count || 0) * 2
@@ -827,4 +910,4 @@ export async function onRequestGet(context) {
   return response;
 }
 
-export { SIGNAL_WINDOW_HOURS, STORE_KEY, activeNewsSources, categorize, dedupe, globalNewsSources, isRepositoryChurn, matchPlatforms, normalizeItem, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo };
+export { SIGNAL_WINDOW_HOURS, STORE_KEY, activeNewsSources, categorize, dedupe, englishTranslationUrl, globalNewsSources, hasForeignScript, isEnglishLanguage, isEnglishPublicationReady, isRepositoryChurn, matchPlatforms, normalizeItem, normalizeLanguage, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo };

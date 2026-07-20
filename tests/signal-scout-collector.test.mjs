@@ -3,7 +3,8 @@ import test from "node:test";
 
 import { activeNewsSources, sourceCountryGeo } from "../functions/api/market-watch.js";
 import { onRequestGet as readIngestedArchive, onRequestPost as ingestArchive } from "../functions/api/market-watch-ingest.js";
-import { parseOpenAlex, runCollector, selectSourceShard } from "../scripts/signal-scout/collector.mjs";
+import { onRequestPost as translateSignals } from "../functions/api/market-watch-translate.js";
+import { parseOpenAlex, runCollector, selectSourceShard, translateItemsForPublication } from "../scripts/signal-scout/collector.mjs";
 import { buildFanoutSources } from "../scripts/signal-scout/sources.mjs";
 import signalScoutHeartbeat, { MARKET_WATCH_URL } from "../workers/signal-scout-worker.js";
 
@@ -89,6 +90,7 @@ test("collector preserves first-seen time while publishing fresh regional counts
       url,
       source: "Kenya Technology Desk",
       publishedAt: "2026-07-19T09:00:00Z",
+      language: "en",
       geo: { label: "Kenya", lat: -1.2921, lng: 36.8219, region: "middle-east-africa" }
     }]
   };
@@ -103,6 +105,9 @@ test("collector preserves first-seen time while publishing fresh regional counts
       source: source.items[0].source,
       publishedAt: source.items[0].publishedAt,
       surfacedAt,
+      language: "en",
+      translation: { status: "original-english", provider: "source", sourceLanguage: "en", targetLanguage: "en", originalUrl: url },
+      originalUrl: url,
       category: "launch",
       platforms: [],
       signal: "Platform launch",
@@ -143,7 +148,10 @@ test("private ingestion rejects anonymous writes and stores valid collector arch
       url: "https://example.ke/agent-platform",
       source: "Kenya Technology Desk",
       publishedAt: "2026-07-19T11:00:00.000Z",
-      surfacedAt: "2026-07-19T12:00:00.000Z"
+      surfacedAt: "2026-07-19T12:00:00.000Z",
+      language: "en",
+      translation: { status: "original-english", provider: "source", sourceLanguage: "en", targetLanguage: "en", originalUrl: "https://example.ke/agent-platform" },
+      originalUrl: "https://example.ke/agent-platform"
     }]
   };
   const unauthorized = await ingestArchive({
@@ -166,4 +174,49 @@ test("private ingestion rejects anonymous writes and stores valid collector arch
   assert.equal(unauthorized.status, 401);
   assert.equal(accepted.status, 200);
   assert.equal((await restored.json()).items[0].id, "signal-private-ingest");
+});
+
+test("private translation service returns verified English copy", async () => {
+  const token = "test-only-ingestion-token";
+  const response = await translateSignals({
+    request: new Request("https://example.com/api/market-watch-translate", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ items: [{
+        key: "0",
+        title: "AIエージェント市場が拡大",
+        summary: "企業が新しい自律型AIプラットフォームを発表した。",
+        sourceLanguage: "ja",
+        summaryLanguage: "ja"
+      }] })
+    }),
+    env: {
+      SIGNAL_SCOUT_INGEST_TOKEN: token,
+      AI: {
+        async run(model, input) {
+          assert.equal(model, "@cf/meta/m2m100-1.2b");
+          return { translated_text: input.text.includes("市場") ? "AI agent market expands" : "A company announced a new autonomous AI platform." };
+        }
+      }
+    }
+  });
+  const payload = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(payload.items[0].status, "translated");
+  assert.equal(payload.items[0].title, "AI agent market expands");
+});
+
+test("collector rejects a foreign signal when translation fails", async () => {
+  const publication = await translateItemsForPublication([{
+    title: "Neue KI-Agenten-Plattform startet",
+    description: "Unternehmen bauen autonome Arbeitsabläufe.",
+    url: "https://example.de/ki-agenten",
+    language: "de"
+  }], {
+    translateBatch: async () => [{ key: "0", status: "failed" }]
+  });
+
+  assert.equal(publication.items.length, 0);
+  assert.equal(publication.stats.rejected, 1);
 });
