@@ -573,7 +573,7 @@ function storeMarketPayload(payload) {
         return true;
       })
       .sort((a, b) => new Date(b.surfacedAt || b.publishedAt) - new Date(a.surfacedAt || a.publishedAt))
-      .slice(0, 600);
+      .slice(0, 900);
     localStorage.setItem(MARKET_CACHE_KEY, JSON.stringify({
       cachedAt: new Date().toISOString(),
       agent: payload.agent || {},
