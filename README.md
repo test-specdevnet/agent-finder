@@ -12,7 +12,7 @@ The app is dependency-free and deploys as a static site from the repository root
 - Notable agents and templates nested inside their parent platform instead of a separate agent directory.
 - Guided Platform Finder that ranks every ecosystem against agent mission, workflow needs, team skill, deployment control, budget, scale, and specific requirements.
 - Explainable recommendations with dimension-level fit, constraints, alternatives, and source-backed profile details.
-- Live Market Watch with a strict rolling 72-hour thought stream and 3D signal atlas.
+- Live Market Watch with a rolling 72-hour signal atlas and a thought stream blending the latest arrivals with the highest-significance coverage.
 - One animated, brand-colored bar per geographic insight, clickable country focus, regional camera presets, source inspection, zoom controls, and a complete list fallback.
 - Signal Scout, a scheduled news agent that matches incoming coverage against the 64 tracked platform names, deduplicates, geocodes, categorizes, and ranks each item.
 - English-only publication enforcement: foreign-language headlines and summaries are translated before ingestion, open through an English-capable source view, and are rejected if translation fails.
@@ -58,7 +58,7 @@ Every published record carries explicit language and translation metadata. Non-E
 
 Signal Scout polls its same-origin endpoint every five minutes while the app is open. The collector catalog monitors about 168 endpoints: direct official and regional publishers, 128 Google News country-edition searches, GDELT, OpenAlex, Crossref, and arXiv. GitHub Actions checks the complete catalog each hour and writes the normalized KV archive. A minimal Cloudflare Cron heartbeat refreshes the direct-source safety sweep and public edge cache every five minutes without doing CPU-heavy feed parsing inside the Cron Worker.
 
-Only signals surfaced within the last 72 hours appear as bars on the globe. Signal Scout uses a 14-day discovery horizon so regional feeds can be caught between publication cycles, but each URL receives one fixed 72-hour globe window from the moment it is first surfaced. Older verified records remain available in List view until archive retention removes them; they never count toward the live 3D market view.
+Only signals surfaced within the last 72 hours appear as bars on the globe. Signal Scout uses a 14-day discovery horizon so regional feeds can be caught between publication cycles, but each URL receives one fixed 72-hour globe window from the moment it is first surfaced. The thought widget reserves space for the latest arrivals, then prioritizes significant coverage using Scout's relevance score while balancing sources, topics, and categories. Older verified records remain available in List view until archive retention removes them; they never count toward the live 3D market view.
 
 The globe uses reported geography when an adapter supplies it, then explicit affected-market language, then a labeled platform-origin inference. Nearby dots are gently spread around a shared location so every insight remains clickable. Signals without a reliable location stay in List view instead of being assigned an invented coordinate.
 

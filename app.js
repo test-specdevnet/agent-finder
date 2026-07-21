@@ -577,7 +577,7 @@ function getMarketCollections() {
   });
   const fresh = sorted.filter((item) => Date.now() - new Date(item.surfacedAt).getTime() <= MARKET_SIGNAL_WINDOW_MS);
   const thoughtLimit = window.innerWidth <= 680 ? 4 : (window.innerWidth <= 900 ? 6 : 8);
-  const featured = fresh.slice(0, thoughtLimit);
+  const featured = AgentFinderSignalPreview.select(fresh, { limit: thoughtLimit });
   const featuredIds = new Set(featured.map((item) => item.id));
   const archive = sorted.filter((item) => !featuredIds.has(item.id));
   return { sorted, fresh, featured, archive };
@@ -594,9 +594,9 @@ function marketSourceAction(item) {
 function renderThoughtBubbles(featured) {
   els.thoughtBubbles.innerHTML = featured.map((item, index) => `
     <a class="thought-bubble thought-${item.category}" data-slot="${index + 1}" href="${escapeHtml(item.url)}" target="_blank" rel="noreferrer" style="--float-delay:${(index * -0.73).toFixed(2)}s;--float-duration:${8 + (index % 4) * 1.1}s">
-      <span class="thought-signal">${escapeHtml(item.signal)}</span>
+      <span class="thought-signal">${item.previewReason === "latest" ? "Latest" : "Significant"} / ${escapeHtml(item.signal)}</span>
       <strong>${escapeHtml(item.title)}</strong>
-      <small>${escapeHtml(marketSourceLabel(item))} / ${formatRelativeTime(item.surfacedAt)}</small>
+      <small>${escapeHtml(marketSourceLabel(item))} / Surfaced ${formatRelativeTime(item.surfacedAt)}</small>
     </a>`).join("");
   els.thoughtEmpty.hidden = featured.length > 0;
 }
@@ -1064,7 +1064,7 @@ function renderMarketWatch() {
 
   els.thoughtCount.textContent = featured.length
     ? (fresh.length > featured.length
-        ? `${featured.length} of ${fresh.length} fresh signals`
+        ? `${featured.length} on Scout's mind / ${fresh.length} fresh`
         : `${fresh.length} fresh signal${fresh.length === 1 ? "" : "s"}`)
     : "Scanning the market";
   els.liveInsightCount.textContent = `${fresh.length} fresh insight${fresh.length === 1 ? "" : "s"}`;
