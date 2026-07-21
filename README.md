@@ -10,21 +10,23 @@ The app is dependency-free and deploys as a static site from the repository root
 - Cloud, enterprise, developer, automation, voice/CX, and on-chain ecosystems.
 - Company identity, specialties, builder mode, deployment, products, pricing, and official links per profile.
 - Notable agents and templates nested inside their parent platform instead of a separate agent directory.
+- Guided Platform Finder that ranks every ecosystem against agent mission, workflow needs, team skill, deployment control, budget, scale, and specific requirements.
+- Explainable recommendations with dimension-level fit, constraints, alternatives, and source-backed profile details.
 - Live Market Watch with a strict rolling 72-hour thought stream and 3D signal atlas.
 - One animated, brand-colored bar per geographic insight, clickable country focus, regional camera presets, source inspection, zoom controls, and a complete list fallback.
 - Signal Scout, a scheduled news agent that matches incoming coverage against the 64 tracked platform names, deduplicates, geocodes, categorizes, and ranks each item.
 - English-only publication enforcement: foreign-language headlines and summaries are translated before ingestion, open through an English-capable source view, and are rejected if translation fails.
-- Optional local Data Steward mode for prioritizing opaque pricing and incomplete platform records.
 
 ## Scoring Notes
 
-The percentage shown on a platform card is an AgentFinder requirement match. It is calculated from the selected specialty, platform type, builder mode, deployment model, and evidence completeness. It is not an external benchmark score.
+The percentage shown on a platform card is an AgentFinder requirement match. It combines agent mission, selected workflows, builder experience, deployment preference, budget model, rollout scale, specific requirement keywords, and evidence completeness. It is not an external benchmark score.
 
 ## Data Structure
 
 - `data.js` contains the platform records.
 - `market-data.js` provides verified archive context while the first live sweep loads.
-- `app.js` handles filtering, requirement matching, comparison, profiles, geographic signal inference, and Data Steward rules.
+- `fit-engine.js` provides the deterministic, explainable platform-fit model used by the guided brief.
+- `app.js` handles the guided brief, filtering, recommendation rendering, comparison, profiles, and geographic signal inference.
 - `scripts/signal-scout.mjs` runs the high-fanout collector outside the Cloudflare request path and publishes one normalized archive to Workers KV.
 - `workers/signal-scout-worker.js` is a lightweight five-minute Cloudflare Cron heartbeat. It refreshes the direct-source Pages sweep and edge cache between full high-fanout runs while staying beneath Free-plan Cron CPU limits.
 - `functions/api/market-watch.js` merges that archive with a smaller live safety sweep at `/api/market-watch`, applies multilingual matching, balances coverage across sources and platforms, reports collector health, and caches healthy responses for five minutes at the edge.
@@ -33,8 +35,6 @@ The percentage shown on a platform card is an AgentFinder requirement match. It 
 - `vendor/globe.gl.min.js` is a pinned Globe.GL 2.46.1 build used for the Three.js market globe.
 - `assets/world-countries.geojson` contains Natural Earth 1:110m country boundaries.
 - Source facts were checked on July 16, 2026.
-
-Data Steward runs entirely in the browser. Its on/off state is stored locally and it does not transmit data or require an API key.
 
 ## Cloudflare Pages
 

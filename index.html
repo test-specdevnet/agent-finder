@@ -17,7 +17,7 @@
         document.documentElement.dataset.theme = savedTheme || systemTheme;
       })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=20260718-8">
+    <link rel="stylesheet" href="styles.css?v=20260721-1">
   </head>
   <body>
     <div class="cursor-light" id="cursorLight" aria-hidden="true"></div>
@@ -48,10 +48,7 @@
           <span class="rail-index">02</span><span><strong>Market Watch</strong><small>Live agent signals</small></span><i class="market-nav-dot" id="marketNavDot"></i>
         </a>
         <a class="rail-link" href="#compare" data-section="compare">
-          <span class="rail-index">03</span><span><strong>Platforms</strong><small>Build and deploy fit</small></span><b id="navPlatformCount">64</b>
-        </a>
-        <a class="rail-link" href="#steward" data-section="steward">
-          <span class="rail-index">04</span><span><strong>Data Steward</strong><small>Internal review</small></span><i id="stewardNavDot"></i>
+          <span class="rail-index">03</span><span><strong>Platform Finder</strong><small>Configure your agent</small></span><b id="navPlatformCount">64</b>
         </a>
       </nav>
 
@@ -93,7 +90,7 @@
         <div class="coverage-preview" aria-label="AgentFinder coverage summary">
           <a href="#compare"><span>Tracked platforms</span><strong id="trackedCount">64</strong><small>Source-backed profiles</small></a>
           <a class="market-launch-card" href="#market-watch"><span>Market watch</span><strong><i class="live-dot"></i> Live</strong><small id="liveInsightCount">Scanning platform signals</small></a>
-          <a href="#steward"><span>Review queue</span><strong id="reviewCount">--</strong><small>Steward priority</small></a>
+          <a href="#compare"><span>Platform finder</span><strong>Tailored</strong><small>Mission + budget fit</small></a>
         </div>
       </section>
 
@@ -201,69 +198,134 @@
         </div>
       </section>
 
-      <section class="snap-section workspace-section" id="compare" aria-labelledby="compareTitle">
+      <section class="snap-section workspace-section finder-section" id="compare" aria-labelledby="compareTitle">
         <div class="section-heading reveal">
           <div>
-            <p class="eyebrow"><span></span> Platform fit</p>
-            <h2 id="compareTitle">Compare agentic platforms</h2>
-            <p>Fit scores reflect the selected platform requirements and evidence completeness, not agent benchmark performance.</p>
+            <p class="eyebrow"><span></span> Agent deployment fit</p>
+            <h2 id="compareTitle">Configure your agent</h2>
+            <p>Describe the agent you need, then rank every tracked platform against its mission, workflow, technical constraints, deployment, and budget.</p>
           </div>
-          <div class="result-count"><strong id="resultCount">64</strong><span>matches</span></div>
+          <div class="result-count"><strong id="resultCount">64</strong><span>evaluated</span></div>
         </div>
 
-        <div class="filter-surface reveal delay-1" aria-label="Platform filters">
+        <form class="brief-builder glass-panel reveal delay-1" id="agentBriefForm">
+          <div class="brief-builder-heading">
+            <div><span>Agent brief</span><strong>Six fit signals</strong></div>
+            <button class="quiet-command pressable" id="resetBrief" type="button">Reset brief</button>
+          </div>
+
+          <div class="brief-builder-layout">
+            <div class="brief-questions">
+              <fieldset class="brief-question mission-question">
+                <legend><span>01</span> What kind of agent are you deploying?</legend>
+                <div class="mission-options">
+                  <label class="fit-choice"><input type="radio" name="mission" value="support"><span><strong>Customer support</strong><small>Service, tickets, conversations</small></span></label>
+                  <label class="fit-choice"><input type="radio" name="mission" value="sales"><span><strong>Sales + marketing</strong><small>CRM, leads, campaigns</small></span></label>
+                  <label class="fit-choice"><input type="radio" name="mission" value="operations" checked><span><strong>Internal operations</strong><small>Processes and automation</small></span></label>
+                  <label class="fit-choice"><input type="radio" name="mission" value="developer"><span><strong>Developer + coding</strong><small>SDKs, tools, custom runtimes</small></span></label>
+                  <label class="fit-choice"><input type="radio" name="mission" value="knowledge"><span><strong>Research + knowledge</strong><small>Search, RAG, company data</small></span></label>
+                  <label class="fit-choice"><input type="radio" name="mission" value="voice"><span><strong>Voice agent</strong><small>Calls, speech, telephony</small></span></label>
+                  <label class="fit-choice"><input type="radio" name="mission" value="onchain"><span><strong>On-chain agent</strong><small>Wallets, tokens, protocols</small></span></label>
+                </div>
+              </fieldset>
+
+              <fieldset class="brief-question workflow-question">
+                <legend><span>02</span> Which workflow capabilities matter?</legend>
+                <div class="workflow-options">
+                  <label class="fit-chip"><input type="checkbox" name="workflows" value="orchestration" checked><span>Tool orchestration</span></label>
+                  <label class="fit-chip"><input type="checkbox" name="workflows" value="knowledge" checked><span>Company knowledge</span></label>
+                  <label class="fit-chip"><input type="checkbox" name="workflows" value="customer"><span>Customer-facing</span></label>
+                  <label class="fit-chip"><input type="checkbox" name="workflows" value="approvals"><span>Human approvals</span></label>
+                  <label class="fit-chip"><input type="checkbox" name="workflows" value="multiagent"><span>Multi-agent work</span></label>
+                  <label class="fit-chip"><input type="checkbox" name="workflows" value="governance"><span>Governance + monitoring</span></label>
+                </div>
+              </fieldset>
+
+              <div class="constraint-grid" aria-label="Agent constraints">
+                <label class="brief-select" for="briefBuilder">
+                  <span>03 / Team</span>
+                  <strong>Builder experience</strong>
+                  <select id="briefBuilder" name="builder">
+                    <option value="no-code">No-code team</option>
+                    <option value="mixed" selected>Mixed technical team</option>
+                    <option value="pro-code">Engineering team</option>
+                  </select>
+                </label>
+                <label class="brief-select" for="briefDeployment">
+                  <span>04 / Control</span>
+                  <strong>Deployment preference</strong>
+                  <select id="briefDeployment" name="deployment">
+                    <option value="cloud" selected>Managed cloud</option>
+                    <option value="hybrid">Hybrid or private cloud</option>
+                    <option value="self-host">Self-hosted</option>
+                    <option value="flexible">No preference</option>
+                  </select>
+                </label>
+                <label class="brief-select" for="briefBudget">
+                  <span>05 / Spend</span>
+                  <strong>Budget approach</strong>
+                  <select id="briefBudget" name="budget">
+                    <option value="lean">Minimize spend</option>
+                    <option value="usage" selected>Usage-based</option>
+                    <option value="subscription">Predictable subscription</option>
+                    <option value="enterprise">Enterprise flexibility</option>
+                  </select>
+                </label>
+                <label class="brief-select" for="briefScale">
+                  <span>06 / Scale</span>
+                  <strong>Deployment stage</strong>
+                  <select id="briefScale" name="scale">
+                    <option value="prototype">Prototype</option>
+                    <option value="team" selected>Team production</option>
+                    <option value="enterprise">Enterprise rollout</option>
+                  </select>
+                </label>
+              </div>
+
+              <label class="specific-criteria" for="briefCustom">
+                <span>Specific criteria</span>
+                <textarea id="briefCustom" name="custom" rows="3" maxlength="280" placeholder="Example: Must connect to Salesforce, keep data in our cloud, and support human approval before taking action."></textarea>
+              </label>
+            </div>
+
+            <aside class="brief-preview" aria-live="polite">
+              <p class="eyebrow"><span></span> Current brief</p>
+              <h3 id="briefHeadline">Internal operations agent</h3>
+              <p id="briefDescription">A managed, usage-based platform for a mixed technical team.</p>
+              <div class="brief-preview-chips" id="briefPreviewChips"></div>
+              <div class="brief-readiness"><span><i id="briefReadinessBar"></i></span><small id="briefReadinessLabel">6 criteria ready</small></div>
+              <button class="primary-action pressable find-platform-action" type="submit"><span>Find my platform</span><b aria-hidden="true">&rarr;</b></button>
+              <button class="secondary-action pressable copy-brief-action" id="copyBrief" type="button">Copy brief</button>
+              <small class="brief-note">Scores compare platform fit and documented capabilities. They are not agent performance benchmarks.</small>
+            </aside>
+          </div>
+        </form>
+
+        <section class="recommendation-spotlight reveal" id="recommendationSpotlight" aria-live="polite"></section>
+
+        <div class="platform-results-heading reveal">
+          <div><p class="eyebrow"><span></span> Ranked for your brief</p><h2>Your platform shortlist</h2><p id="shortlistDescription">Every tracked ecosystem, ordered by transparent compatibility signals.</p></div>
+        </div>
+
+        <div class="filter-surface results-toolbar reveal" aria-label="Ranked platform controls">
           <label class="control-field search-field" for="platformSearch">
-            <span>Search directory</span>
+            <span>Search shortlist</span>
             <input id="platformSearch" type="search" placeholder="Name, company, product, specialty" autocomplete="off">
-          </label>
-          <label class="control-field" for="specialtySelect">
-            <span>Specialty</span>
-            <select id="specialtySelect">
-              <option value="all">Any specialty</option>
-              <option value="automation">Workflow automation</option>
-              <option value="enterprise">Enterprise operations</option>
-              <option value="developer">Developer tooling</option>
-              <option value="customer-experience">Customer experience</option>
-              <option value="voice">Voice agents</option>
-              <option value="data">Data and knowledge</option>
-              <option value="governance">Governance and ops</option>
-              <option value="on-chain">On-chain ecosystems</option>
-              <option value="sales-marketing">Sales and marketing</option>
-            </select>
-          </label>
-          <label class="control-field" for="builderSelect">
-            <span>Builder mode</span>
-            <select id="builderSelect">
-              <option value="all">Any builder mode</option>
-              <option value="no-code">No-code</option>
-              <option value="low-code">Low-code</option>
-              <option value="pro-code">Pro-code</option>
-              <option value="mixed">Mixed</option>
-            </select>
-          </label>
-          <label class="control-field" for="deploymentSelect">
-            <span>Deployment</span>
-            <select id="deploymentSelect">
-              <option value="all">Any deployment</option>
-              <option value="cloud">Cloud</option>
-              <option value="hybrid">Hybrid</option>
-              <option value="self-host">Self-hosted</option>
-            </select>
           </label>
           <label class="control-field" for="sortSelect">
             <span>Sort</span>
             <select id="sortSelect">
               <option value="fit">Best match</option>
+              <option value="budget">Budget alignment</option>
               <option value="evidence">Evidence depth</option>
               <option value="name">Name</option>
-              <option value="steward">Steward priority</option>
             </select>
           </label>
-          <button class="quiet-command pressable reset-command" id="resetFilters" type="button">Reset</button>
+          <button class="quiet-command pressable reset-command" id="resetFilters" type="button">Clear browse filters</button>
         </div>
 
-        <div class="category-tabs reveal delay-1" role="group" aria-label="Platform category">
-          <button class="category-tab active" type="button" data-category="all">All</button>
+        <div class="category-tabs reveal" role="group" aria-label="Platform category">
+          <button class="category-tab active" type="button" data-category="all">All platforms</button>
           <button class="category-tab" type="button" data-category="cloud">Cloud</button>
           <button class="category-tab" type="button" data-category="enterprise">Enterprise</button>
           <button class="category-tab" type="button" data-category="developer">Developer</button>
@@ -274,48 +336,6 @@
 
         <div class="agent-grid" id="platformGrid" aria-live="polite"></div>
         <button class="load-more pressable" id="loadMoreButton" type="button">Load more platforms</button>
-      </section>
-
-      <section class="snap-section workspace-section steward-section" id="steward" aria-labelledby="stewardTitle">
-        <div class="section-heading steward-heading reveal">
-          <div>
-            <p class="eyebrow"><span></span> Optional internal agent</p>
-            <h2 id="stewardTitle">Data Steward</h2>
-            <p>Flag opaque pricing, missing documentation, sparse product maps, and platform profiles that need another source pass.</p>
-          </div>
-          <label class="mode-toggle">
-            <input id="stewardToggle" type="checkbox">
-            <span class="toggle-track" aria-hidden="true"><i></i></span>
-            <strong id="stewardModeLabel">Off</strong>
-          </label>
-        </div>
-
-        <div class="steward-layout">
-          <section class="steward-console glass-panel reveal delay-1" aria-labelledby="consoleTitle">
-            <div class="console-bar">
-              <span><i id="stewardDot"></i><strong id="consoleTitle">Steward offline</strong></span>
-              <small id="lastRunLabel">No run this session</small>
-            </div>
-            <pre id="stewardOutput" aria-live="polite">Enable Data Steward to prepare a platform-quality review queue.</pre>
-            <div class="console-actions">
-              <button class="primary-action pressable" id="runSteward" type="button" disabled>Run review pass</button>
-              <button class="secondary-action pressable" id="applyStewardSort" type="button" disabled>Apply queue sort</button>
-            </div>
-          </section>
-
-          <section class="queue-panel reveal delay-2" aria-labelledby="queueTitle">
-            <div class="queue-heading">
-              <div><p class="eyebrow"><span></span> Research queue</p><h3 id="queueTitle">Profiles needing depth</h3></div>
-              <strong id="queueStatus">Manual order</strong>
-            </div>
-            <div class="table-wrap">
-              <table>
-                <thead><tr><th>Platform</th><th>Evidence</th><th>Pricing</th><th>Priority</th></tr></thead>
-                <tbody id="datasetRows"></tbody>
-              </table>
-            </div>
-          </section>
-        </div>
       </section>
 
       <footer>
@@ -341,8 +361,9 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script src="data.js?v=20260717-1"></script>
+    <script src="fit-engine.js?v=20260721-1"></script>
     <script src="market-data.js?v=20260717-1"></script>
     <script src="vendor/globe.gl.min.js?v=2.46.1"></script>
-    <script src="app.js?v=20260718-20"></script>
+    <script src="app.js?v=20260721-1"></script>
   </body>
 </html>

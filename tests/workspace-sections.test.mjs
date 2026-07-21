@@ -5,13 +5,25 @@ import test from "node:test";
 const indexSource = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 const appSource = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 
-test("retired landscape and source ledger workspaces stay removed", () => {
-  assert.doesNotMatch(indexSource, /id="pulse"|id="signals"/);
-  assert.doesNotMatch(indexSource, /href="#pulse"|href="#signals"/);
-  assert.doesNotMatch(appSource, /renderPulse|renderSourceLedger|sourceLedger|pulseNodes/);
+test("retired landscape, source ledger, and Data Steward workspaces stay removed", () => {
+  assert.doesNotMatch(indexSource, /id="pulse"|id="signals"|id="steward"/);
+  assert.doesNotMatch(indexSource, /href="#pulse"|href="#signals"|href="#steward"/);
+  assert.doesNotMatch(appSource, /renderPulse|renderSourceLedger|sourceLedger|pulseNodes|steward/i);
 });
 
 test("remaining workspace navigation follows the visible section order", () => {
-  assert.match(indexSource, /data-section="dashboard"[\s\S]*data-section="market-watch"[\s\S]*data-section="compare"[\s\S]*data-section="steward"/);
-  assert.match(indexSource, /<span class="rail-index">04<\/span><span><strong>Data Steward<\/strong>/);
+  assert.match(indexSource, /data-section="dashboard"[\s\S]*data-section="market-watch"[\s\S]*data-section="compare"/);
+  assert.match(indexSource, /<span class="rail-index">03<\/span><span><strong>Platform Finder<\/strong>/);
+});
+
+test("Platform Finder exposes a complete configurable agent brief", () => {
+  assert.match(indexSource, /id="agentBriefForm"/);
+  assert.match(indexSource, /name="mission"/);
+  assert.match(indexSource, /name="workflows"/);
+  assert.match(indexSource, /name="builder"/);
+  assert.match(indexSource, /name="deployment"/);
+  assert.match(indexSource, /name="budget"/);
+  assert.match(indexSource, /name="scale"/);
+  assert.match(indexSource, /name="custom"/);
+  assert.match(indexSource, /id="recommendationSpotlight"/);
 });
