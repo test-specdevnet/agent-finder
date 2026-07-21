@@ -14,20 +14,17 @@ The app is dependency-free and deploys as a static site from the repository root
 - One animated, brand-colored bar per geographic insight, clickable country focus, regional camera presets, source inspection, zoom controls, and a complete list fallback.
 - Signal Scout, a scheduled news agent that matches incoming coverage against the 64 tracked platform names, deduplicates, geocodes, categorizes, and ranks each item.
 - English-only publication enforcement: foreign-language headlines and summaries are translated before ingestion, open through an English-capable source view, and are rejected if translation fails.
-- MIT AI Agent Index, AI Agents List, Artificial Analysis, and cookie.fun as distinct research and discovery signals.
 - Optional local Data Steward mode for prioritizing opaque pricing and incomplete platform records.
 
 ## Scoring Notes
 
 The percentage shown on a platform card is an AgentFinder requirement match. It is calculated from the selected specialty, platform type, builder mode, deployment model, and evidence completeness. It is not an external benchmark score.
 
-Model and coding-agent benchmarks remain in the source ledger so model capability is not blended into platform fit.
-
 ## Data Structure
 
-- `data.js` contains the source catalog and platform records.
+- `data.js` contains the platform records.
 - `market-data.js` provides verified archive context while the first live sweep loads.
-- `app.js` handles filtering, requirement matching, comparison, profiles, source views, geographic signal inference, and Data Steward rules.
+- `app.js` handles filtering, requirement matching, comparison, profiles, geographic signal inference, and Data Steward rules.
 - `scripts/signal-scout.mjs` runs the high-fanout collector outside the Cloudflare request path and publishes one normalized archive to Workers KV.
 - `workers/signal-scout-worker.js` is a lightweight five-minute Cloudflare Cron heartbeat. It refreshes the direct-source Pages sweep and edge cache between full high-fanout runs while staying beneath Free-plan Cron CPU limits.
 - `functions/api/market-watch.js` merges that archive with a smaller live safety sweep at `/api/market-watch`, applies multilingual matching, balances coverage across sources and platforms, reports collector health, and caches healthy responses for five minutes at the edge.

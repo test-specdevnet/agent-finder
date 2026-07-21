@@ -54,9 +54,6 @@ const els = {
   reviewCount: document.querySelector("#reviewCount"),
   liveInsightCount: document.querySelector("#liveInsightCount"),
   loadMore: document.querySelector("#loadMoreButton"),
-  pulseNodes: document.querySelector("#pulseNodes"),
-  landscapeCards: document.querySelector("#landscapeCards"),
-  sourceLedger: document.querySelector("#sourceLedger"),
   marketNavDot: document.querySelector("#marketNavDot"),
   marketStatusDot: document.querySelector("#marketStatusDot"),
   marketStatusLabel: document.querySelector("#marketStatusLabel"),
@@ -1213,54 +1210,6 @@ function bounded(value, minimum, maximum) {
   return Math.min(maximum, Math.max(minimum, value));
 }
 
-function hashNumber(value) {
-  return Array.from(value).reduce((total, character) => (total * 31 + character.charCodeAt(0)) % 997, 17);
-}
-
-function renderPulse() {
-  const ranked = getRankedPlatforms().slice(0, 18);
-  els.pulseNodes.innerHTML = ranked.map((platformItem, index) => {
-    const jitter = hashNumber(platformItem.id);
-    const x = bounded(10 + ((platformItem.match - 68) / 31) * 78 + (jitter % 5), 10, 91);
-    const y = bounded(84 - evidenceScore(platformItem) * 4.2 + ((jitter % 9) - 4), 14, 84);
-    const size = bounded(42 + evidenceLinks(platformItem).length * 6 + platformItem.products.length, 46, 66);
-    return `<button
-      class="pulse-node"
-      type="button"
-      data-platform-id="${platformItem.id}"
-      aria-label="Open ${escapeHtml(platformItem.name)} profile, ${platformItem.match} percent requirement fit"
-      title="${escapeHtml(platformItem.name)} / ${platformItem.match}% fit / ${evidenceLinks(platformItem).length} primary links"
-      style="--x:${x}%;--y:${y}%;--size:${size}px;--node-color:${platformItem.accent};--delay:${index * 35}ms">${initials(platformItem.name)}</button>`;
-  }).join("");
-
-  const publicPricing = PLATFORM_DATA.filter((platformItem) => !/contact sales|by quote/i.test(platformItem.pricing)).length;
-  const selfDeployable = PLATFORM_DATA.filter((platformItem) => ["hybrid", "self-host"].includes(platformItem.deployment)).length;
-  const summaries = [
-    { type: "Coverage", name: "Platform-first directory", metric: `${PLATFORM_DATA.length} ecosystems`, detail: "Individual agents now live inside their parent platform profile.", color: "#ff5b9d", href: "#compare" },
-    { type: "Commercial signal", name: "Pricing visibility", metric: `${publicPricing} readable profiles`, detail: "Public, included, and usage-based pricing is separated from contact-sales offers.", color: "#ffcf4c", href: "#signals" },
-    { type: "Deployment signal", name: "Control options", metric: `${selfDeployable} hybrid or self-hosted`, detail: "Deployment fit is tracked separately from builder experience and platform category.", color: "#42e8ce", href: "#compare" }
-  ];
-  els.landscapeCards.innerHTML = summaries.map((item) => `
-    <article class="benchmark-card" style="--source-color:${item.color}">
-      <span>${escapeHtml(item.type)}</span>
-      <h3>${escapeHtml(item.name)}</h3>
-      <strong>${escapeHtml(item.metric)}</strong>
-      <p>${escapeHtml(item.detail)}</p>
-      <a href="${item.href}" aria-label="Open ${escapeHtml(item.name)}"></a>
-    </article>`).join("");
-}
-
-function renderSourceLedger() {
-  els.sourceLedger.innerHTML = SOURCE_CATALOG.map((source) => `
-    <article class="ledger-row reveal" style="--source-color:${source.color}">
-      <span class="ledger-badge" aria-hidden="true">${escapeHtml(source.short)}</span>
-      <div><h3>${escapeHtml(source.name)}</h3><small>${escapeHtml(source.type)}</small></div>
-      <div><span class="ledger-type">Coverage</span><p class="ledger-metric">${escapeHtml(source.metric)}</p></div>
-      <p>${escapeHtml(source.detail)}</p>
-      <a href="${source.href}" target="_blank" rel="noreferrer">Open source</a>
-    </article>`).join("");
-}
-
 function priorityFor(platformItem) {
   const score = stewardScore(platformItem);
   if (score >= 38) return ["High", "high"];
@@ -1453,7 +1402,6 @@ function applyFilters(options = {}) {
   state.visibleCount = 12;
   if (!options.keepStewardSort) state.stewardSorted = false;
   renderPlatforms();
-  renderPulse();
   renderDataset();
 }
 
@@ -1638,7 +1586,6 @@ function bindEvents() {
       state.stewardSorted = false;
       els.categoryTabs.forEach((item) => item.classList.toggle("active", item === tab));
       renderPlatforms();
-      renderPulse();
     });
   });
 
@@ -1653,11 +1600,6 @@ function bindEvents() {
   els.loadMore.addEventListener("click", () => {
     state.visibleCount += 12;
     renderPlatforms();
-  });
-
-  els.pulseNodes.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-platform-id]");
-    if (button) openPlatformProfile(button.dataset.platformId);
   });
 
   els.compareList.addEventListener("click", (event) => {
@@ -1737,8 +1679,6 @@ function init() {
   renderMetrics();
   if (!useCachedMarketWatch()) useMarketSeed();
   renderPlatforms();
-  renderPulse();
-  renderSourceLedger();
   renderDataset();
   renderStewardState();
   renderCompareTray();

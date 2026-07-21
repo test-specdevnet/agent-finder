@@ -50,14 +50,8 @@
         <a class="rail-link" href="#compare" data-section="compare">
           <span class="rail-index">03</span><span><strong>Platforms</strong><small>Build and deploy fit</small></span><b id="navPlatformCount">64</b>
         </a>
-        <a class="rail-link" href="#pulse" data-section="pulse">
-          <span class="rail-index">04</span><span><strong>Landscape</strong><small>Fit and evidence</small></span>
-        </a>
-        <a class="rail-link" href="#signals" data-section="signals">
-          <span class="rail-index">05</span><span><strong>Research Signals</strong><small>Source coverage</small></span>
-        </a>
         <a class="rail-link" href="#steward" data-section="steward">
-          <span class="rail-index">06</span><span><strong>Data Steward</strong><small>Internal review</small></span><i id="stewardNavDot"></i>
+          <span class="rail-index">04</span><span><strong>Data Steward</strong><small>Internal review</small></span><i id="stewardNavDot"></i>
         </a>
       </nav>
 
@@ -65,7 +59,7 @@
         <div class="rail-progress" aria-hidden="true"><span id="railProgress"></span></div>
         <p><span class="live-dot"></span> Primary sources checked</p>
         <strong>Jul 16, 2026</strong>
-        <small>6 evidence layers</small>
+        <small>Profiles + live market</small>
       </div>
     </aside>
 
@@ -88,7 +82,7 @@
             <p class="hero-copy">Compare ecosystems for building, deploying, governing, and adopting agents, with pricing and products checked at the source.</p>
             <div class="hero-actions">
               <a class="primary-action pressable" href="#compare">Explore platforms</a>
-              <a class="secondary-action pressable" href="#signals">Inspect sources</a>
+              <a class="secondary-action pressable" href="#market-watch">Watch the market</a>
             </div>
           </div>
           <div class="hero-meta">
@@ -99,7 +93,6 @@
         <div class="coverage-preview" aria-label="AgentFinder coverage summary">
           <a href="#compare"><span>Tracked platforms</span><strong id="trackedCount">64</strong><small>Source-backed profiles</small></a>
           <a class="market-launch-card" href="#market-watch"><span>Market watch</span><strong><i class="live-dot"></i> Live</strong><small id="liveInsightCount">Scanning platform signals</small></a>
-          <a href="#signals"><span>Evidence layers</span><strong>6</strong><small>Primary + discovery</small></a>
           <a href="#steward"><span>Review queue</span><strong id="reviewCount">--</strong><small>Steward priority</small></a>
         </div>
       </section>
@@ -281,45 +274,6 @@
 
         <div class="agent-grid" id="platformGrid" aria-live="polite"></div>
         <button class="load-more pressable" id="loadMoreButton" type="button">Load more platforms</button>
-      </section>
-
-      <section class="snap-section workspace-section" id="pulse" aria-labelledby="pulseTitle">
-        <div class="section-heading reveal">
-          <div>
-            <p class="eyebrow"><span></span> Landscape context</p>
-            <h2 id="pulseTitle">Platform pulse</h2>
-            <p>The map separates scenario fit from profile evidence so commercial completeness is visible without pretending to be a quality benchmark.</p>
-          </div>
-          <span class="source-status"><i></i> 64 platform profiles</span>
-        </div>
-
-        <div class="pulse-layout">
-          <div class="pulse-plot glass-panel reveal delay-1" id="pulsePlot" aria-label="Filtered platform fit and evidence map">
-            <div class="plot-axis axis-y"><span>More evidence</span></div>
-            <div class="plot-axis axis-x"><span>Stronger requirement fit</span></div>
-            <div class="plot-grid" aria-hidden="true"></div>
-            <div id="pulseNodes"></div>
-          </div>
-          <div class="benchmark-stack reveal delay-2" id="landscapeCards"></div>
-        </div>
-      </section>
-
-      <section class="snap-section workspace-section" id="signals" aria-labelledby="signalsTitle">
-        <div class="section-heading reveal">
-          <div>
-            <p class="eyebrow"><span></span> Research provenance</p>
-            <h2 id="signalsTitle">Source ledger</h2>
-            <p>Primary product and pricing verification stays distinct from directories, research indexes, benchmarks, and on-chain activity.</p>
-          </div>
-          <span class="source-status"><i></i> Checked Jul 16</span>
-        </div>
-
-        <div class="ledger" id="sourceLedger"></div>
-        <div class="method-note reveal">
-          <span>Scope rule</span>
-          <p>A platform qualifies when it lets teams build, deploy, govern, host, or distribute configurable agents. Standalone assistants appear only inside their platform profile.</p>
-          <a href="#compare">Browse the platform set</a>
-        </div>
       </section>
 
       <section class="snap-section workspace-section steward-section" id="steward" aria-labelledby="stewardTitle">
