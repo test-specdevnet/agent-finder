@@ -2145,6 +2145,13 @@ footer p {
   outline: 0;
 }
 
+.market-globe-canvas .market-radar-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
 .globe-country-label {
   display: inline-flex;
   align-items: center;

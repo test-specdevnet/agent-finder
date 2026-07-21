@@ -119,6 +119,9 @@ let marketGlobeResizeObserver;
 let marketGlobePulseFrame;
 let marketGlobeBarMeshes = [];
 let marketGlobeMeshSyncAt = 0;
+let marketGlobePulseAt = 0;
+let marketGlobeRadarCanvas;
+let marketGlobeRadarContext;
 let hoveredMarketCountryId = "";
 let selectedMarketCountryId = "";
 let marketPointFocusUntil = 0;
@@ -318,6 +321,7 @@ const MARKET_SIGNAL_WINDOW_HOURS = 72;
 const MARKET_SIGNAL_WINDOW_MS = MARKET_SIGNAL_WINDOW_HOURS * 36e5;
 const MARKET_CACHE_KEY = "agentfinder-market-cache-v4";
 const MARKET_RING_RESOLUTION = 12;
+const MARKET_RADAR_FRAME_MS = 1000 / 30;
 const MARKET_SIGNAL_PALETTES = {
   launch: ["#ff2f88", "#ff4f68", "#ff63b7", "#ef46e8"],
   product: ["#35f0dc", "#2fc4ff", "#43e38b", "#79f5ff"],
@@ -735,6 +739,97 @@ function syncMarketGlobePolygons() {
       : (light ? "rgba(73,94,126,0.26)" : "rgba(58,248,229,0.18)"));
 }
 
+function buildMarketRadarCanvas() {
+  if (!marketGlobe || !els.marketGlobeCanvas) return false;
+  if (!marketGlobeRadarCanvas) {
+    marketGlobeRadarCanvas = document.createElement("canvas");
+    marketGlobeRadarCanvas.className = "market-radar-overlay";
+    marketGlobeRadarCanvas.setAttribute("aria-hidden", "true");
+    marketGlobeRadarContext = marketGlobeRadarCanvas.getContext("2d", { alpha: true, desynchronized: true });
+    if (!marketGlobeRadarContext) {
+      marketGlobeRadarCanvas = undefined;
+      return false;
+    }
+    els.marketGlobeCanvas.appendChild(marketGlobeRadarCanvas);
+  }
+  return true;
+}
+
+function syncMarketRadarLayer() {
+  if (!marketGlobe) return;
+  if (buildMarketRadarCanvas()) {
+    marketGlobe.ringsData([]);
+    marketGlobePoints.forEach((point) => {
+      point.radarWorld = marketGlobe.getCoords(point.lat, point.lng, 0.003);
+      const edgeLatitude = point.lat > 88 ? point.lat - 1 : point.lat + 1;
+      point.radarEdgeWorld = marketGlobe.getCoords(edgeLatitude, point.lng, 0.003);
+    });
+    els.marketGlobeCanvas.dataset.ringRenderer = "canvas";
+    updateMarketRadarLayer(0);
+    return;
+  }
+  marketGlobe.ringsData(marketGlobePoints);
+  els.marketGlobeCanvas.dataset.ringRenderer = "fallback";
+}
+
+function updateMarketRadarLayer(elapsed) {
+  if (!marketGlobeRadarCanvas || !marketGlobeRadarContext || !marketGlobe) return;
+  const width = Math.max(1, els.marketGlobeCanvas.clientWidth);
+  const height = Math.max(1, els.marketGlobeCanvas.clientHeight);
+  const pixelRatio = Math.min(window.devicePixelRatio || 1, 1.5);
+  const renderWidth = Math.round(width * pixelRatio);
+  const renderHeight = Math.round(height * pixelRatio);
+  if (marketGlobeRadarCanvas.width !== renderWidth || marketGlobeRadarCanvas.height !== renderHeight) {
+    marketGlobeRadarCanvas.width = renderWidth;
+    marketGlobeRadarCanvas.height = renderHeight;
+  }
+
+  const context = marketGlobeRadarContext;
+  context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+  context.clearRect(0, 0, width, height);
+  context.lineWidth = 1.2;
+  context.lineCap = "round";
+  const cameraObject = marketGlobe.camera();
+  const camera = cameraObject.position;
+  const projection = cameraObject.projectionMatrix.clone().multiply(cameraObject.matrixWorldInverse).elements;
+  const ringPaths = new Map();
+
+  for (let index = 0; index < marketGlobePoints.length; index += 1) {
+    const point = marketGlobePoints[index];
+    const worldPoint = point.radarWorld;
+    const edgePoint = point.radarEdgeWorld;
+    if (!worldPoint || !edgePoint) continue;
+    const facing = worldPoint.x * (camera.x - worldPoint.x)
+      + worldPoint.y * (camera.y - worldPoint.y)
+      + worldPoint.z * (camera.z - worldPoint.z);
+    if (facing <= 0) continue;
+
+    const progress = (elapsed / 1.85 + point.pulsePhase / (Math.PI * 2)) % 1;
+    const radiusDegrees = 0.4 + progress * 1.75;
+    const centerW = projection[3] * worldPoint.x + projection[7] * worldPoint.y + projection[11] * worldPoint.z + projection[15];
+    const centerX = ((projection[0] * worldPoint.x + projection[4] * worldPoint.y + projection[8] * worldPoint.z + projection[12]) / centerW + 1) * width / 2;
+    const centerY = (1 - (projection[1] * worldPoint.x + projection[5] * worldPoint.y + projection[9] * worldPoint.z + projection[13]) / centerW) * height / 2;
+    if (centerX < -24 || centerX > width + 24 || centerY < -24 || centerY > height + 24) continue;
+    const edgeW = projection[3] * edgePoint.x + projection[7] * edgePoint.y + projection[11] * edgePoint.z + projection[15];
+    const edgeX = ((projection[0] * edgePoint.x + projection[4] * edgePoint.y + projection[8] * edgePoint.z + projection[12]) / edgeW + 1) * width / 2;
+    const edgeY = (1 - (projection[1] * edgePoint.x + projection[5] * edgePoint.y + projection[9] * edgePoint.z + projection[13]) / edgeW) * height / 2;
+    const radius = Math.max(2.4, Math.min(16, Math.hypot(edgeX - centerX, edgeY - centerY) * radiusDegrees));
+    let path = ringPaths.get(point.color);
+    if (!path) {
+      path = new Path2D();
+      ringPaths.set(point.color, path);
+    }
+    path.moveTo(centerX + radius, centerY);
+    path.arc(centerX, centerY, radius, 0, Math.PI * 2);
+  }
+  context.globalAlpha = 0.38;
+  ringPaths.forEach((path, color) => {
+    context.strokeStyle = color;
+    context.stroke(path);
+  });
+  context.globalAlpha = 1;
+}
+
 function syncMarketGlobeTheme() {
   if (!marketGlobe) return;
   const light = state.theme === "light";
@@ -754,13 +849,16 @@ function syncMarketGlobeTheme() {
   syncMarketGlobePolygons();
 
   marketGlobePoints.forEach((point) => { point.color = marketSignalColor(point.category, point.latest.id); });
-  marketGlobe.pointsData([...marketGlobePoints]).ringsData(marketGlobePoints);
+  marketGlobe.pointsData([...marketGlobePoints]);
+  syncMarketRadarLayer();
 }
 
 function pulseMarketGlobeBars(timestamp = performance.now()) {
   marketGlobePulseFrame = window.requestAnimationFrame(pulseMarketGlobeBars);
   if (!marketGlobe || document.hidden || state.market.view !== "globe" || !marketGlobePoints.length) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (timestamp - marketGlobePulseAt < MARKET_RADAR_FRAME_MS) return;
+  marketGlobePulseAt = timestamp;
 
   if (!marketGlobeBarMeshes.length || timestamp - marketGlobeMeshSyncAt > 1200) {
     marketGlobeBarMeshes = [];
@@ -775,6 +873,7 @@ function pulseMarketGlobeBars(timestamp = performance.now()) {
     const point = mesh.__data;
     mesh.scale.z = point.baseAltitude * 100 * (1 + Math.sin(elapsed * 0.95 + point.pulsePhase) * 0.28);
   });
+  updateMarketRadarLayer(elapsed);
 }
 
 function renderMarketGlobe(items) {
@@ -802,9 +901,8 @@ function renderMarketGlobe(items) {
   renderGlobeInspector(marketGlobePoints[0]);
 
   if (!marketGlobe) return;
-  marketGlobe
-    .pointsData(marketGlobePoints)
-    .ringsData(marketGlobePoints);
+  marketGlobe.pointsData(marketGlobePoints);
+  syncMarketRadarLayer();
 }
 
 function setMarketView(view) {
@@ -818,6 +916,10 @@ function setMarketView(view) {
     button.classList.toggle("active", active);
     button.setAttribute("aria-pressed", String(active));
   });
+  if (marketGlobe) {
+    if (globeActive && !document.hidden) marketGlobe.resumeAnimation();
+    else marketGlobe.pauseAnimation();
+  }
   if (globeActive) window.requestAnimationFrame(resizeMarketGlobe);
 }
 
@@ -958,6 +1060,7 @@ async function setupMarketGlobe() {
       .onGlobeReady(() => {
         els.marketGlobeCanvas.dataset.ready = "true";
         resizeMarketGlobe();
+        syncMarketRadarLayer();
       });
 
     const controls = marketGlobe.controls();
@@ -1619,6 +1722,10 @@ function bindEvents() {
 
   document.addEventListener("visibilitychange", () => {
     const refreshedAt = new Date(state.market.agent?.refreshedAt || 0).getTime();
+    if (marketGlobe) {
+      if (document.hidden || state.market.view !== "globe") marketGlobe.pauseAnimation();
+      else marketGlobe.resumeAnimation();
+    }
     if (!document.hidden && Date.now() - refreshedAt > 5 * 60000) loadMarketWatch();
   });
 }

@@ -7,10 +7,14 @@ const appSource = readFileSync(new URL("../app.js", import.meta.url), "utf8");
 test("every rendered market bar receives a radar ring", () => {
   assert.match(appSource, /\.ringsData\(marketGlobePoints\)/);
   assert.doesNotMatch(appSource, /\.ringsData\(marketGlobePoints\.slice\(/);
+  assert.match(appSource, /index < marketGlobePoints\.length/);
   assert.match(appSource, /dataset\.ringCount = String\(marketGlobePoints\.length\)/);
 });
 
-test("radar rings use a lightweight mesh resolution", () => {
+test("radar rings use one throttled overlay canvas", () => {
   assert.match(appSource, /const MARKET_RING_RESOLUTION = 12;/);
+  assert.match(appSource, /const MARKET_RADAR_FRAME_MS = 1000 \/ 30;/);
+  assert.match(appSource, /document\.createElement\("canvas"\)/);
+  assert.match(appSource, /dataset\.ringRenderer = "canvas"/);
   assert.match(appSource, /\.ringResolution\(MARKET_RING_RESOLUTION\)/);
 });
