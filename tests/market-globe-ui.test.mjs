@@ -14,7 +14,11 @@ test("every rendered market bar receives a radar ring", () => {
 test("radar rings use one throttled overlay canvas", () => {
   assert.match(appSource, /const MARKET_RING_RESOLUTION = 12;/);
   assert.match(appSource, /const MARKET_RADAR_FRAME_MS = 1000 \/ 30;/);
+  assert.match(appSource, /const MARKET_RADAR_CYCLE_SECONDS = 2\.5;/);
+  assert.match(appSource, /const MARKET_RADAR_OPACITY = 0\.24;/);
   assert.match(appSource, /document\.createElement\("canvas"\)/);
   assert.match(appSource, /dataset\.ringRenderer = "canvas"/);
+  assert.match(appSource, /elapsed \/ MARKET_RADAR_CYCLE_SECONDS/);
+  assert.match(appSource, /globalAlpha = MARKET_RADAR_OPACITY/);
   assert.match(appSource, /\.ringResolution\(MARKET_RING_RESOLUTION\)/);
 });

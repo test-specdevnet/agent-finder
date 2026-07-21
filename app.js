@@ -322,6 +322,8 @@ const MARKET_SIGNAL_WINDOW_MS = MARKET_SIGNAL_WINDOW_HOURS * 36e5;
 const MARKET_CACHE_KEY = "agentfinder-market-cache-v4";
 const MARKET_RING_RESOLUTION = 12;
 const MARKET_RADAR_FRAME_MS = 1000 / 30;
+const MARKET_RADAR_CYCLE_SECONDS = 2.5;
+const MARKET_RADAR_OPACITY = 0.24;
 const MARKET_SIGNAL_PALETTES = {
   launch: ["#ff2f88", "#ff4f68", "#ff63b7", "#ef46e8"],
   product: ["#35f0dc", "#2fc4ff", "#43e38b", "#79f5ff"],
@@ -787,7 +789,7 @@ function updateMarketRadarLayer(elapsed) {
   const context = marketGlobeRadarContext;
   context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
   context.clearRect(0, 0, width, height);
-  context.lineWidth = 1.2;
+  context.lineWidth = 1;
   context.lineCap = "round";
   const cameraObject = marketGlobe.camera();
   const camera = cameraObject.position;
@@ -804,8 +806,8 @@ function updateMarketRadarLayer(elapsed) {
       + worldPoint.z * (camera.z - worldPoint.z);
     if (facing <= 0) continue;
 
-    const progress = (elapsed / 1.85 + point.pulsePhase / (Math.PI * 2)) % 1;
-    const radiusDegrees = 0.4 + progress * 1.75;
+    const progress = (elapsed / MARKET_RADAR_CYCLE_SECONDS + point.pulsePhase / (Math.PI * 2)) % 1;
+    const radiusDegrees = 0.35 + progress * 1.4;
     const centerW = projection[3] * worldPoint.x + projection[7] * worldPoint.y + projection[11] * worldPoint.z + projection[15];
     const centerX = ((projection[0] * worldPoint.x + projection[4] * worldPoint.y + projection[8] * worldPoint.z + projection[12]) / centerW + 1) * width / 2;
     const centerY = (1 - (projection[1] * worldPoint.x + projection[5] * worldPoint.y + projection[9] * worldPoint.z + projection[13]) / centerW) * height / 2;
@@ -822,7 +824,7 @@ function updateMarketRadarLayer(elapsed) {
     path.moveTo(centerX + radius, centerY);
     path.arc(centerX, centerY, radius, 0, Math.PI * 2);
   }
-  context.globalAlpha = 0.38;
+  context.globalAlpha = MARKET_RADAR_OPACITY;
   ringPaths.forEach((path, color) => {
     context.strokeStyle = color;
     context.stroke(path);
