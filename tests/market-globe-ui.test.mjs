@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 
 const appSource = readFileSync(new URL("../app.js", import.meta.url), "utf8");
+const indexSource = readFileSync(new URL("../index.html", import.meta.url), "utf8");
 
 test("every rendered market bar receives a radar ring", () => {
   assert.match(appSource, /\.ringsData\(marketGlobePoints\)/);
@@ -21,4 +22,13 @@ test("radar rings use one throttled overlay canvas", () => {
   assert.match(appSource, /elapsed \/ MARKET_RADAR_CYCLE_SECONDS/);
   assert.match(appSource, /globalAlpha = MARKET_RADAR_OPACITY/);
   assert.match(appSource, /\.ringResolution\(MARKET_RING_RESOLUTION\)/);
+});
+
+test("market keyword search filters both globe and list data without changing the camera", () => {
+  assert.match(indexSource, /id="marketSignalSearch" type="search"/);
+  assert.match(appSource, /function marketItemMatchesFilters\(item\)/);
+  assert.match(appSource, /terms\.every\(\(term\) => searchIndex\.includes\(term\)\)/);
+  assert.match(appSource, /function renderNewswire\(archive\) \{\s+const filtered = filterMarketItems\(archive\);/);
+  assert.match(appSource, /function renderMarketGlobe\(items\) \{\s+const filtered = filterMarketItems\(items\);/);
+  assert.match(appSource, /els\.marketSignalSearch\.addEventListener\("input"/);
 });

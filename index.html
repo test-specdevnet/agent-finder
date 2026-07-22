@@ -148,6 +148,12 @@
           </div>
 
           <div class="atlas-toolbar">
+            <label class="market-signal-search" for="marketSignalSearch">
+              <span>Signal search</span>
+              <input id="marketSignalSearch" type="search" placeholder="Platform, event, source, country" autocomplete="off" spellcheck="false" aria-describedby="marketSearchStatus">
+              <output id="marketSearchStatus" for="marketSignalSearch" aria-live="polite">All live signals</output>
+              <button id="clearMarketSearch" type="button" aria-label="Clear signal search" title="Clear search" hidden>&times;</button>
+            </label>
             <div class="newswire-filters" id="marketFilters" role="group" aria-label="Filter market signals">
               <button class="category-tab active" type="button" data-market-category="all">All</button>
               <button class="category-tab" type="button" data-market-category="launch">Launches</button>
