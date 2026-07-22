@@ -8,7 +8,7 @@
     <title>AgentFinder - Agentic Platform Intelligence</title>
     <link rel="icon" type="image/png" href="assets/agent-finder-logo.png">
     <link rel="apple-touch-icon" href="assets/agent-finder-logo.png">
-    <link rel="preload" href="assets/agent-ops-hero.png" as="image">
+    <link rel="preload" href="assets/agent-finder-hero-poster.png" as="image">
     <link rel="preload" href="assets/agent-finder-logo.png" as="image">
     <script>
       (() => {
@@ -17,7 +17,7 @@
         document.documentElement.dataset.theme = savedTheme || systemTheme;
       })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=20260722-1">
+    <link rel="stylesheet" href="styles.css?v=20260722-2">
   </head>
   <body>
     <div class="cursor-light" id="cursorLight" aria-hidden="true"></div>
@@ -72,6 +72,9 @@
         </div>
 
         <article class="hero-panel" id="heroPanel">
+          <video class="hero-video" autoplay muted loop playsinline preload="auto" poster="assets/agent-finder-hero-poster.png" aria-hidden="true" tabindex="-1">
+            <source src="assets/agent-finder-hero-loop.mp4" type="video/mp4">
+          </video>
           <div class="hero-content reveal">
             <p class="eyebrow"><span></span> Agentic platform intelligence</p>
             <p class="hero-brand">AgentFinder:</p>

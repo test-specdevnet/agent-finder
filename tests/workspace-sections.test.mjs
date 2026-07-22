@@ -27,3 +27,9 @@ test("Platform Finder exposes a complete configurable agent brief", () => {
   assert.match(indexSource, /name="custom"/);
   assert.match(indexSource, /id="recommendationSpotlight"/);
 });
+
+test("the landing hero uses the supplied seamless background video", () => {
+  assert.match(indexSource, /<video class="hero-video" autoplay muted loop playsinline/);
+  assert.match(indexSource, /<source src="assets\/agent-finder-hero-loop\.mp4" type="video\/mp4">/);
+  assert.match(indexSource, /poster="assets\/agent-finder-hero-poster\.png"/);
+});
