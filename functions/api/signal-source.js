@@ -9,6 +9,24 @@ function escapeHtml(value = "") {
     .replace(/'/g, "&#39;");
 }
 
+function cleanDisplayText(value = "") {
+  const named = {
+    amp: "&",
+    apos: "'",
+    gt: ">",
+    lt: "<",
+    nbsp: " ",
+    quot: "\""
+  };
+  return String(value)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&#x([0-9a-f]+);/gi, (match, code) => String.fromCodePoint(Math.min(0x10ffff, Number.parseInt(code, 16))))
+    .replace(/&#(\d+);/g, (match, code) => String.fromCodePoint(Math.min(0x10ffff, Number.parseInt(code, 10))))
+    .replace(/&(amp|apos|gt|lt|nbsp|quot);/gi, (match, name) => named[name.toLowerCase()])
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function safePublisherUrl(value = "") {
   try {
     const url = new URL(value);
@@ -139,30 +157,34 @@ export async function onRequestGet({ request, env }) {
   const originalUrl = safePublisherUrl(item.originalUrl || item.translation.originalUrl);
   if (!originalUrl) return notFoundPage();
   const sourceLanguage = languageName(item.translation.sourceLanguage);
-  const location = item.geo?.label || "Market location not reported";
+  const title = cleanDisplayText(item.title);
+  const summary = cleanDisplayText(item.summary);
+  const source = cleanDisplayText(item.source) || "Market source";
+  const location = cleanDisplayText(item.geo?.label) || "Market location not reported";
+  const translationProvider = cleanDisplayText(item.translation.provider) || "Signal Scout";
   const originalTitle = item.originalTitle
-    ? `<details><summary>Original ${escapeHtml(sourceLanguage)} headline</summary><p lang="${escapeHtml(item.translation.sourceLanguage)}">${escapeHtml(item.originalTitle)}</p></details>`
+    ? `<details><summary>Original ${escapeHtml(sourceLanguage)} headline</summary><p lang="${escapeHtml(item.translation.sourceLanguage)}">${escapeHtml(cleanDisplayText(item.originalTitle))}</p></details>`
     : "";
   const content = `<main>
       <p class="signal-label">Signal Scout / Verified English translation</p>
-      <h1>${escapeHtml(item.title)}</h1>
-      <p class="summary">${escapeHtml(item.summary)}</p>
+      <h1>${escapeHtml(title)}</h1>
+      <p class="summary">${escapeHtml(summary)}</p>
       <section class="source-panel" aria-label="Source details">
         <dl class="source-meta">
-          <div><dt>Publisher</dt><dd>${escapeHtml(item.source || "Market source")}</dd></div>
+          <div><dt>Publisher</dt><dd>${escapeHtml(source)}</dd></div>
           <div><dt>Source language</dt><dd>${escapeHtml(sourceLanguage)}</dd></div>
           <div><dt>Reported market</dt><dd>${escapeHtml(location)}</dd></div>
           <div><dt>Published</dt><dd>${escapeHtml(formatDate(item.publishedAt))}</dd></div>
         </dl>
         <div class="source-actions">
-          <p>This English headline and excerpt were translated by ${escapeHtml(item.translation.provider || "Signal Scout")}. The original publisher remains the authoritative source.</p>
+          <p>This English headline and excerpt were translated by ${escapeHtml(translationProvider)}. The original publisher remains the authoritative source.</p>
           <a class="publisher-link" href="${escapeHtml(originalUrl)}" target="_blank" rel="noreferrer">Open original publisher</a>
         </div>
       </section>
       ${originalTitle}
       <p class="notice">AgentFinder provides a translated signal preview so the market event remains readable when third-party page translation is unavailable. Article access and full text depend on the publisher.</p>
     </main>`;
-  return pageShell(content, item.title);
+  return pageShell(content, title);
 }
 
-export { escapeHtml, languageName, safePublisherUrl };
+export { cleanDisplayText, escapeHtml, languageName, safePublisherUrl };

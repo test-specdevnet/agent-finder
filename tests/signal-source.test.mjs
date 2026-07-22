@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { STORE_KEY } from "../functions/api/market-watch.js";
-import { onRequestGet as readSignalSource } from "../functions/api/signal-source.js";
+import { cleanDisplayText, onRequestGet as readSignalSource } from "../functions/api/signal-source.js";
 
 const translatedSignal = {
   id: "signal-japan-market",
@@ -58,4 +58,8 @@ test("translated signal reader fails closed for an unknown signal", async () => 
 
   assert.equal(response.status, 404);
   assert.match(await response.text(), /no longer available/);
+});
+
+test("translated signal reader cleans encoded publisher spacing", () => {
+  assert.equal(cleanDisplayText("Agent update &nbsp;&nbsp; Publisher &amp; Research"), "Agent update Publisher & Research");
 });
