@@ -91,6 +91,7 @@ const els = {
   sideRail: document.querySelector("#sideRail"),
   railProgress: document.querySelector("#railProgress"),
   heroPanel: document.querySelector("#heroPanel"),
+  heroVideo: document.querySelector("#heroVideo"),
   cursorLight: document.querySelector("#cursorLight"),
   toast: document.querySelector("#toast")
 };
@@ -1531,6 +1532,13 @@ function setupScrollUI() {
   updateProgress();
 }
 
+function setupHeroVideo() {
+  if (!els.heroVideo) return;
+  const revealVideo = () => window.requestAnimationFrame(() => els.heroVideo.classList.add("is-ready"));
+  if (els.heroVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) revealVideo();
+  else els.heroVideo.addEventListener("loadeddata", revealVideo, { once: true });
+}
+
 function setupPointerEffects() {
   if (!window.matchMedia("(pointer: fine)").matches) return;
   window.addEventListener("pointermove", (event) => {
@@ -1772,6 +1780,7 @@ function init() {
   bindEvents();
   setupRevealObserver();
   setupScrollUI();
+  setupHeroVideo();
   setupPointerEffects();
   setupWatchAgentMotion();
   setupMarketGlobe();

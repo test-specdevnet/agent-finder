@@ -404,6 +404,10 @@ h3 {
   scroll-snap-align: start;
 }
 
+.dashboard-section {
+  width: min(1720px, 100%);
+}
+
 .top-command-bar {
   display: flex;
   align-items: center;
@@ -556,11 +560,16 @@ kbd {
   border: 0;
   object-fit: cover;
   object-position: center right;
+  opacity: 0;
   pointer-events: none;
   filter: var(--hero-filter);
   transform: translate3d(var(--hero-x), var(--hero-y), 0) scale(1.035);
-  transition: transform 380ms var(--ease), filter 300ms ease;
+  transition: opacity 220ms ease, transform 380ms var(--ease), filter 300ms ease;
   will-change: transform;
+}
+
+.hero-video.is-ready {
+  opacity: 1;
 }
 
 .hero-panel::after {
