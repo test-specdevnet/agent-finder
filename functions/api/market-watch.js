@@ -228,7 +228,7 @@ const MAX_CURRENT_ITEMS = 360;
 const MAX_ARCHIVE_ITEMS = 900;
 const MAX_SOURCE_ITEMS = 28;
 const MAX_PLATFORM_ITEMS = 20;
-const CACHE_VERSION = "20260719-20";
+const CACHE_VERSION = "20260722-21";
 const STORE_KEY = "signal-scout:archive:v1";
 const COLLECTOR_FRESH_MS = 2 * 60 * 60 * 1000;
 const FOREIGN_SCRIPT_PATTERN = /[\p{Script=Arabic}\p{Script=Armenian}\p{Script=Bengali}\p{Script=Cyrillic}\p{Script=Devanagari}\p{Script=Georgian}\p{Script=Greek}\p{Script=Gujarati}\p{Script=Gurmukhi}\p{Script=Han}\p{Script=Hangul}\p{Script=Hebrew}\p{Script=Hiragana}\p{Script=Kannada}\p{Script=Katakana}\p{Script=Khmer}\p{Script=Lao}\p{Script=Malayalam}\p{Script=Myanmar}\p{Script=Oriya}\p{Script=Sinhala}\p{Script=Tamil}\p{Script=Telugu}\p{Script=Thai}]/u;
@@ -284,17 +284,27 @@ function hasForeignScript(value = "") {
   return FOREIGN_SCRIPT_PATTERN.test(cleanText(value));
 }
 
-function englishTranslationUrl(value = "") {
+function englishTranslationUrl(value = "", signalId = "") {
   try {
     const original = new URL(value);
     if (!/^https?:$/.test(original.protocol)) return "";
-    const translated = new URL("https://translate.google.com/translate");
-    translated.searchParams.set("sl", "auto");
-    translated.searchParams.set("tl", "en");
-    translated.searchParams.set("u", original.toString());
-    return translated.toString();
+    const id = cleanText(signalId) || stableId(original.toString());
+    return `/api/signal-source?id=${encodeURIComponent(id)}`;
   } catch {
     return "";
+  }
+}
+
+function isLegacyEnglishTranslationUrl(value = "", originalValue = "") {
+  try {
+    const translated = new URL(value);
+    const original = new URL(originalValue);
+    return translated.hostname === "translate.google.com"
+      && translated.pathname === "/translate"
+      && translated.searchParams.get("tl") === "en"
+      && translated.searchParams.get("u") === original.toString();
+  } catch {
+    return false;
   }
 }
 
@@ -434,7 +444,8 @@ function normalizeItem(raw, now = Date.now(), maxAgeDays = MAX_ITEM_AGE_DAYS) {
   const rawTranslation = raw.translation || {};
   const translated = rawTranslation.status === "translated";
   const originalUrl = String(raw.originalUrl || rawTranslation.originalUrl || raw.url || "");
-  const publicUrl = translated ? englishTranslationUrl(originalUrl) : String(raw.url || originalUrl);
+  const id = raw.id || stableId(`${title}|${originalUrl}`);
+  const publicUrl = translated ? englishTranslationUrl(originalUrl, id) : String(raw.url || originalUrl);
   if (!publicUrl) return null;
   const sourceLanguage = normalizeLanguage(rawTranslation.sourceLanguage || raw.language || "en");
   const translation = translated
@@ -453,7 +464,7 @@ function normalizeItem(raw, now = Date.now(), maxAgeDays = MAX_ITEM_AGE_DAYS) {
         originalUrl
       };
   return {
-    id: raw.id || stableId(`${title}|${originalUrl}`),
+    id,
     title,
     summary: description || `Signal Scout matched this ${category} item to the tracked agent platform market.`,
     url: publicUrl,
@@ -910,4 +921,4 @@ export async function onRequestGet(context) {
   return response;
 }
 
-export { SIGNAL_WINDOW_HOURS, STORE_KEY, activeNewsSources, categorize, dedupe, englishTranslationUrl, globalNewsSources, hasForeignScript, isEnglishLanguage, isEnglishPublicationReady, isRepositoryChurn, matchPlatforms, normalizeItem, normalizeLanguage, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo };
+export { SIGNAL_WINDOW_HOURS, STORE_KEY, activeNewsSources, categorize, dedupe, englishTranslationUrl, globalNewsSources, hasForeignScript, isEnglishLanguage, isEnglishPublicationReady, isLegacyEnglishTranslationUrl, isRepositoryChurn, matchPlatforms, normalizeItem, normalizeLanguage, parseFeed, parseGdeltArticles, preserveSurfacedAt, regionalNewsSources, selectDiverseItems, sourceCountryGeo };

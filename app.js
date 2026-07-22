@@ -259,11 +259,17 @@ function renderMetrics() {
 
 function safeExternalUrl(value) {
   try {
-    const url = new URL(value);
+    const url = new URL(value, window.location.origin);
     return ["http:", "https:"].includes(url.protocol) ? url.href : "#";
   } catch {
     return "#";
   }
+}
+
+function englishSignalReaderUrl(id) {
+  const url = new URL("/api/signal-source", window.location.origin);
+  url.searchParams.set("id", String(id));
+  return url.href;
 }
 
 function formatRelativeTime(value) {
@@ -501,11 +507,12 @@ function normalizeMarketClientItem(item, index) {
   const now = Date.now();
   const publishedAt = Number.isNaN(new Date(item.publishedAt).getTime()) ? new Date(now).toISOString() : new Date(item.publishedAt).toISOString();
   const surfacedAt = item.surfacedAt || publishedAt;
+  const id = String(item.id || `market-${index}`);
   return {
-    id: String(item.id || `market-${index}`),
+    id,
     title: String(item.title || "Agent market update"),
     summary: String(item.summary || "Signal Scout matched this update to the tracked platform market."),
-    url: safeExternalUrl(item.url),
+    url: translated ? englishSignalReaderUrl(id) : safeExternalUrl(item.url),
     originalUrl: safeExternalUrl(item.originalUrl || item.translation?.originalUrl || item.url),
     language: "en",
     translation: item.translation,
@@ -604,7 +611,7 @@ function marketSourceLabel(item) {
 }
 
 function marketSourceAction(item) {
-  return item.translation?.status === "translated" ? "Open English source" : "Open source";
+  return item.translation?.status === "translated" ? "Read English signal" : "Open source";
 }
 
 function normalizeMarketSearchValue(value) {

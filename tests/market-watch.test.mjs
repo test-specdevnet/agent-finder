@@ -225,7 +225,7 @@ test("untranslated foreign-language signals are rejected", () => {
   assert.equal(german, null);
 });
 
-test("translated signals publish English copy through an English source view", () => {
+test("translated signals publish English copy through the stable signal reader", () => {
   const originalUrl = "https://example.jp/agent-market";
   const translated = normalizeMarketItem({
     title: "AI agent market expands in Japan",
@@ -246,15 +246,17 @@ test("translated signals publish English copy through an English source view", (
   }, Date.parse("2026-07-18T13:00:00Z"));
 
   assert.equal(translated.title, "AI agent market expands in Japan");
-  assert.equal(translated.url, englishTranslationUrl(originalUrl));
+  assert.equal(translated.url, englishTranslationUrl(originalUrl, translated.id));
+  assert.match(translated.url, /^\/api\/signal-source\?id=/);
+  assert.doesNotMatch(translated.url, /translate\.google\.com/);
   assert.equal(translated.originalUrl, originalUrl);
   assert.equal(translated.translation.status, "translated");
 });
 
 test("translated source views dedupe by original article URL", () => {
   const items = [
-    { title: "Agent platform launches in Japan", url: englishTranslationUrl("https://example.jp/one"), originalUrl: "https://example.jp/one" },
-    { title: "Agent investment rises in Japan", url: englishTranslationUrl("https://example.jp/two"), originalUrl: "https://example.jp/two" }
+    { title: "Agent platform launches in Japan", url: englishTranslationUrl("https://example.jp/one", "one"), originalUrl: "https://example.jp/one" },
+    { title: "Agent investment rises in Japan", url: englishTranslationUrl("https://example.jp/two", "two"), originalUrl: "https://example.jp/two" }
   ];
 
   assert.equal(dedupe(items).length, 2);

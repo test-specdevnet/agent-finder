@@ -15,7 +15,7 @@ The app is dependency-free and deploys as a static site from the repository root
 - Live Market Watch with a rolling 72-hour signal atlas and a thought stream blending the latest arrivals with the highest-significance coverage.
 - One animated, brand-colored bar per geographic insight, clickable country focus, regional camera presets, source inspection, zoom controls, and a complete list fallback.
 - Signal Scout, a scheduled news agent that matches incoming coverage against the 64 tracked platform names, deduplicates, geocodes, categorizes, and ranks each item.
-- English-only publication enforcement: foreign-language headlines and summaries are translated before ingestion, open through an English-capable source view, and are rejected if translation fails.
+- English-only publication enforcement: foreign-language headlines and summaries are translated before ingestion, open through a stable AgentFinder English signal reader with direct publisher attribution, and are rejected if translation fails.
 
 ## Scoring Notes
 
@@ -54,7 +54,7 @@ Add this encrypted secret to both the Pages project and GitHub Actions:
 
 The GitHub workflow does not need a Cloudflare account token. It reads and writes the normalized archive through the authenticated ingestion route, which can only access the bound `SIGNAL_STORE` namespace. Without the ingestion secret, scheduled runs still collect, normalize, and upload a seven-day workflow artifact, but they do not change the live dashboard. With it, each run reads the previous archive, preserves every signal's first-seen timestamp, and publishes the merged result to KV. The public endpoint picks up the archive on its next five-minute cache window, avoiding stale KV replicas immediately after a write.
 
-Every published record carries explicit language and translation metadata. Non-English copy is translated by `@cf/meta/m2m100-1.2b`; its public link is rewritten to Google Translate's English webpage view while `originalUrl` remains in the normalized record for provenance. Both the collector and private ingestion route fail closed when this contract is incomplete.
+Every published record carries explicit language and translation metadata. Non-English copy is translated by `@cf/meta/m2m100-1.2b`; its public link opens `/api/signal-source`, which presents the verified English headline and excerpt with a direct link to the original publisher. This avoids publisher failures inside third-party page-translation proxies while preserving `originalUrl` for provenance. Both the collector and private ingestion route fail closed when this contract is incomplete.
 
 Signal Scout polls its same-origin endpoint every five minutes while the app is open. The collector catalog monitors about 168 endpoints: direct official and regional publishers, 128 Google News country-edition searches, GDELT, OpenAlex, Crossref, and arXiv. GitHub Actions checks the complete catalog each hour and writes the normalized KV archive. A minimal Cloudflare Cron heartbeat refreshes the direct-source safety sweep and public edge cache every five minutes without doing CPU-heavy feed parsing inside the Cron Worker.
 

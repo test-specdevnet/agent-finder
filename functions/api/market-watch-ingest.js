@@ -1,4 +1,4 @@
-import { STORE_KEY, englishTranslationUrl, isEnglishPublicationReady } from "./market-watch.js";
+import { STORE_KEY, englishTranslationUrl, isEnglishPublicationReady, isLegacyEnglishTranslationUrl } from "./market-watch.js";
 
 const MAX_ARCHIVE_ITEMS = 900;
 const MAX_BODY_BYTES = 4_500_000;
@@ -37,7 +37,9 @@ function validEnvelope(envelope) {
     && typeof item.url === "string"
     && item.language === "en"
     && isEnglishPublicationReady(item)
-    && (item.translation?.status !== "translated" || item.url === englishTranslationUrl(item.originalUrl || item.translation?.originalUrl))
+    && (item.translation?.status !== "translated"
+      || item.url === englishTranslationUrl(item.originalUrl || item.translation?.originalUrl, item.id)
+      || isLegacyEnglishTranslationUrl(item.url, item.originalUrl || item.translation?.originalUrl))
     && typeof item.source === "string"
     && Number.isFinite(new Date(item.publishedAt).getTime())
     && Number.isFinite(new Date(item.surfacedAt).getTime()));

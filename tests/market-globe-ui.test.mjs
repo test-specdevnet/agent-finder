@@ -32,3 +32,10 @@ test("market keyword search filters both globe and list data without changing th
   assert.match(appSource, /function renderMarketGlobe\(items\) \{\s+const filtered = filterMarketItems\(items\);/);
   assert.match(appSource, /els\.marketSignalSearch\.addEventListener\("input"/);
 });
+
+test("translated signals use the stable English reader even when cached with a legacy URL", () => {
+  assert.match(appSource, /function englishSignalReaderUrl\(id\)/);
+  assert.match(appSource, /url: translated \? englishSignalReaderUrl\(id\) : safeExternalUrl\(item\.url\)/);
+  assert.match(appSource, /Read English signal/);
+  assert.doesNotMatch(appSource, /translate\.google\.com/);
+});
