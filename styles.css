@@ -392,14 +392,14 @@ h3 {
 .app-main {
   width: calc(100% - var(--rail-width));
   margin-left: var(--rail-width);
-  padding: 0 28px;
+  padding: 26px 28px 0;
 }
 
 .snap-section {
   width: min(1260px, 100%);
   min-height: 100svh;
   margin: 0 auto;
-  padding: 26px 0 80px;
+  padding: 0 0 80px;
   scroll-margin-top: 0;
   scroll-snap-align: start;
 }
@@ -408,13 +408,22 @@ h3 {
   width: min(1720px, 100%);
 }
 
+.workspace-view[hidden] {
+  display: none !important;
+}
+
+.workspace-view.is-active {
+  animation: workspaceEnter 420ms var(--spring) both;
+}
+
 .top-command-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 18px;
+  width: min(1720px, 100%);
   min-height: 46px;
-  margin-bottom: 16px;
+  margin: 0 auto 16px;
   padding-bottom: 15px;
   border-bottom: 1px solid var(--line);
 }
@@ -570,6 +579,236 @@ kbd {
 
 .hero-video.is-ready {
   opacity: 1;
+}
+
+.landing-destinations {
+  padding: 70px 0 92px;
+}
+
+.landing-destinations-heading {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 42px;
+  margin-bottom: 24px;
+}
+
+.landing-destinations-heading h2 {
+  max-width: 620px;
+  margin-bottom: 0;
+  font-size: 3.25rem;
+  line-height: 0.98;
+}
+
+.landing-destinations-heading > p {
+  max-width: 560px;
+  margin-bottom: 2px;
+  color: var(--muted);
+  font-size: 0.86rem;
+}
+
+.workspace-card-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.workspace-card {
+  --card-rx: 0deg;
+  --card-ry: 0deg;
+  --card-mx: 50%;
+  --card-my: 50%;
+  --card-media-x: 0px;
+  --card-media-y: 0px;
+  position: relative;
+  display: flex;
+  min-width: 0;
+  min-height: 650px;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel-strong);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+  transform: perspective(1200px) rotateX(var(--card-rx)) rotateY(var(--card-ry));
+  transform-style: preserve-3d;
+  transition: border-color 220ms ease, box-shadow 260ms ease, transform 280ms var(--spring);
+  will-change: transform;
+}
+
+.workspace-card::before {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  content: "";
+  opacity: 0;
+  background: radial-gradient(circle at var(--card-mx) var(--card-my), rgba(255, 255, 255, 0.11), transparent 34%);
+  transition: opacity 220ms ease;
+}
+
+.market-workspace-card {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--cyan) 9%, transparent), transparent 42%),
+    var(--panel-strong);
+}
+
+.finder-workspace-card {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--pink) 10%, transparent), transparent 42%),
+    var(--panel-strong);
+}
+
+.workspace-card:hover {
+  border-color: color-mix(in srgb, var(--card-accent, var(--pink)) 56%, var(--line));
+  box-shadow: 0 34px 90px rgba(0, 0, 0, 0.34), 0 0 42px color-mix(in srgb, var(--card-accent, var(--pink)) 9%, transparent);
+}
+
+.workspace-card:active {
+  transform: perspective(1200px) rotateX(var(--card-rx)) rotateY(var(--card-ry)) scale(0.99);
+}
+
+.workspace-card:hover::before {
+  opacity: 1;
+}
+
+.market-workspace-card {
+  --card-accent: var(--cyan);
+}
+
+.finder-workspace-card {
+  --card-accent: var(--pink);
+}
+
+.workspace-card-copy {
+  position: relative;
+  z-index: 3;
+  min-height: 220px;
+  padding: 28px 28px 24px;
+  transform: translateZ(18px);
+}
+
+.workspace-card-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  color: var(--card-accent);
+  font-size: 0.62rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.workspace-card-kicker .live-dot {
+  width: 7px;
+  height: 7px;
+}
+
+.workspace-card h3 {
+  max-width: 650px;
+  margin-bottom: 12px;
+  font-size: 2rem;
+  line-height: 1.04;
+}
+
+.workspace-card-copy p {
+  max-width: 620px;
+  margin-bottom: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.workspace-card-media {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 330px;
+  margin: 0 20px;
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 34%, var(--line));
+  border-radius: 7px;
+  background: #080a12;
+  box-shadow: inset 0 1px rgba(255, 255, 255, 0.05);
+  transform: translate3d(var(--card-media-x), var(--card-media-y), 12px) scale(1.01);
+  transition: transform 320ms var(--ease), border-color 220ms ease;
+}
+
+.workspace-card-media::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: "";
+  background: linear-gradient(180deg, transparent 60%, rgba(4, 6, 12, 0.7));
+}
+
+.workspace-card-media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: filter 260ms ease, transform 500ms var(--ease);
+}
+
+.market-workspace-card .workspace-card-media img {
+  object-position: center;
+}
+
+.finder-workspace-card .workspace-card-media img {
+  object-position: center top;
+}
+
+.workspace-card:hover .workspace-card-media img {
+  filter: brightness(1.06) saturate(1.08);
+  transform: scale(1.018);
+}
+
+.workspace-card-status {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: calc(100% - 28px);
+  padding: 6px 9px;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 40%, var(--line));
+  border-radius: 5px;
+  color: var(--text);
+  background: rgba(7, 9, 16, 0.82);
+  font-size: 0.58rem;
+  font-weight: 800;
+  backdrop-filter: blur(14px);
+}
+
+.workspace-card-status strong {
+  color: var(--card-accent);
+}
+
+.workspace-card-action {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 66px;
+  margin: 18px 20px 0;
+  padding: 0 8px;
+  border-top: 1px solid var(--line);
+  color: var(--card-accent);
+  font-size: 0.72rem;
+  font-weight: 900;
+  transform: translateZ(16px);
+}
+
+.workspace-card-action b {
+  font-size: 1.1rem;
+  transition: transform 220ms var(--spring);
+}
+
+.workspace-card:hover .workspace-card-action b {
+  transform: translateX(5px);
 }
 
 .hero-panel::after {
@@ -747,7 +986,7 @@ kbd {
 }
 
 .workspace-section {
-  padding-top: 70px;
+  padding-top: 42px;
 }
 
 .section-heading {
@@ -1212,6 +1451,41 @@ kbd {
   background:
     linear-gradient(120deg, color-mix(in srgb, var(--recommendation-color) 11%, transparent), transparent 46%),
     var(--panel);
+}
+
+.recommendation-tailored-summary {
+  padding: 22px 24px;
+  border-right: 1px solid var(--line);
+  border-left: 1px solid var(--line);
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--recommendation-color) 7%, transparent), transparent 64%),
+    color-mix(in srgb, var(--panel-strong) 66%, transparent);
+}
+
+.recommendation-tailored-summary > span {
+  display: block;
+  margin-bottom: 10px;
+  color: var(--recommendation-color);
+  font-size: 0.58rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.recommendation-tailored-copy {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.recommendation-tailored-copy p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.72rem;
+  line-height: 1.65;
+}
+
+.recommendation-tailored-copy strong {
+  color: var(--text);
 }
 
 .recommendation-identity {
@@ -3491,6 +3765,11 @@ dialog[open] {
   70% { transform: translate3d(-3px, 4px, 0) rotate(-0.12deg); }
 }
 
+@keyframes workspaceEnter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @keyframes orbitTurn {
   from { transform: translate(-50%, -50%) rotate(0deg); }
   to { transform: translate(-50%, -50%) rotate(360deg); }
@@ -3499,6 +3778,22 @@ dialog[open] {
 @media (max-width: 1180px) {
   .hero-panel h1 {
     font-size: 3.9rem;
+  }
+
+  .landing-destinations-heading h2 {
+    font-size: 2.8rem;
+  }
+
+  .workspace-card {
+    min-height: 590px;
+  }
+
+  .workspace-card-copy {
+    min-height: 205px;
+  }
+
+  .workspace-card h3 {
+    font-size: 1.7rem;
   }
 
   .filter-surface {
@@ -3647,6 +3942,16 @@ dialog[open] {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
+  .landing-destinations-heading {
+    align-items: start;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .landing-destinations-heading > p {
+    max-width: 680px;
+  }
+
   .thought-stage {
     min-height: 660px;
   }
@@ -3678,6 +3983,11 @@ dialog[open] {
     grid-template-columns: 1fr;
   }
 
+  .recommendation-tailored-copy {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
   .brief-preview {
     border-top: 1px solid var(--line);
     border-left: 0;
@@ -3687,6 +3997,16 @@ dialog[open] {
     gap: 22px;
   }
 
+}
+
+@media (max-width: 780px) {
+  .workspace-card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workspace-card {
+    min-height: 590px;
+  }
 }
 
 @media (max-width: 680px) {
@@ -3772,6 +4092,49 @@ dialog[open] {
 
   .coverage-preview strong {
     font-size: 1.55rem;
+  }
+
+  .landing-destinations {
+    padding: 56px 0 72px;
+  }
+
+  .landing-destinations-heading {
+    margin-bottom: 18px;
+  }
+
+  .landing-destinations-heading h2 {
+    font-size: 2.3rem;
+  }
+
+  .landing-destinations-heading > p {
+    font-size: 0.78rem;
+  }
+
+  .workspace-card {
+    min-height: 520px;
+  }
+
+  .workspace-card-copy {
+    min-height: 0;
+    padding: 22px 20px 20px;
+  }
+
+  .workspace-card h3 {
+    font-size: 1.5rem;
+  }
+
+  .workspace-card-copy p {
+    font-size: 0.72rem;
+  }
+
+  .workspace-card-media {
+    min-height: 250px;
+    margin: 0 12px;
+  }
+
+  .workspace-card-action {
+    min-height: 58px;
+    margin: 14px 12px 0;
   }
 
   .workspace-section {
@@ -4204,6 +4567,10 @@ html[data-theme="light"] .theme-indicator {
 
 html[data-theme="light"] .hero-panel {
   background: #dce4ef;
+}
+
+html[data-theme="light"] .workspace-card {
+  box-shadow: 0 22px 58px rgba(34, 47, 76, 0.12);
 }
 
 html[data-theme="light"] .hero-panel::after {

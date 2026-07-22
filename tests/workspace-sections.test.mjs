@@ -40,3 +40,29 @@ test("the landing hero uses the supplied seamless background video", () => {
 test("the landing dashboard expands beyond the standard workspace width", () => {
   assert.match(stylesSource, /\.dashboard-section\s*{\s*width:\s*min\(1720px, 100%\);/);
 });
+
+test("the landing page routes through two image-led workspace cards", () => {
+  assert.equal(Array.from(indexSource.matchAll(/data-destination-card/g)).length, 2);
+  assert.match(indexSource, /assets\/market-watch-preview\.png/);
+  assert.match(indexSource, /assets\/platform-finder-preview\.png/);
+  assert.match(indexSource, /data-workspace="market-watch"[\s\S]*hidden/);
+  assert.match(indexSource, /data-workspace="compare"[\s\S]*hidden/);
+  assert.match(appSource, /function setupWorkspaceUI\(\)/);
+  assert.match(appSource, /window\.addEventListener\("hashchange"/);
+  assert.match(appSource, /function setupDestinationCardMotion\(\)/);
+});
+
+test("recommendation summaries explain the winner against the complete agent brief", () => {
+  assert.match(appSource, /function recommendationExplanation\(winner, labels, caution\)/);
+  assert.match(appSource, /Why this is your best fit/);
+  assert.match(appSource, /const mission = \/\\bagent\\b\/i\.test\(labels\.mission\)/);
+  assert.doesNotMatch(appSource, /labels\.mission\.toLowerCase\(\)} agent because/);
+  assert.doesNotMatch(appSource, /labels\.builder\.toLowerCase\(\)} team/);
+  assert.match(appSource, /breakdown\.mission/);
+  assert.match(appSource, /breakdown\.workflows/);
+  assert.match(appSource, /breakdown\.builder/);
+  assert.match(appSource, /breakdown\.deployment/);
+  assert.match(appSource, /breakdown\.budget/);
+  assert.match(appSource, /breakdown\.scale/);
+  assert.match(appSource, /state\.brief\.custom/);
+});

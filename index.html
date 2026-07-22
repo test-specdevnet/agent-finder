@@ -17,7 +17,7 @@
         document.documentElement.dataset.theme = savedTheme || systemTheme;
       })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=20260722-3">
+    <link rel="stylesheet" href="styles.css?v=20260722-4">
   </head>
   <body>
     <div class="cursor-light" id="cursorLight" aria-hidden="true"></div>
@@ -61,15 +61,16 @@
     </aside>
 
     <main class="app-main">
-      <section class="snap-section dashboard-section" id="dashboard" aria-labelledby="heroTitle">
-        <div class="top-command-bar">
-          <label class="global-search" for="globalSearch">
-            <span>Search</span>
-            <input id="globalSearch" type="search" placeholder="Platforms, companies, products" autocomplete="off">
-            <kbd>/</kbd>
-          </label>
-          <button class="quiet-command pressable theme-toggle" type="button" data-theme-toggle aria-label="Switch to light mode" aria-pressed="false"><span class="theme-indicator" aria-hidden="true"></span><span class="theme-toggle-text">Light mode</span></button>
-        </div>
+      <div class="top-command-bar">
+        <label class="global-search" for="globalSearch">
+          <span>Search</span>
+          <input id="globalSearch" type="search" placeholder="Platforms, companies, products" autocomplete="off">
+          <kbd>/</kbd>
+        </label>
+        <button class="quiet-command pressable theme-toggle" type="button" data-theme-toggle aria-label="Switch to light mode" aria-pressed="false"><span class="theme-indicator" aria-hidden="true"></span><span class="theme-toggle-text">Light mode</span></button>
+      </div>
+
+      <section class="snap-section dashboard-section workspace-view" id="dashboard" data-workspace="dashboard" aria-labelledby="heroTitle">
 
         <article class="hero-panel" id="heroPanel">
           <video class="hero-video" id="heroVideo" autoplay muted loop playsinline preload="auto" poster="assets/agent-finder-hero-poster.png" aria-hidden="true" tabindex="-1">
@@ -90,14 +91,46 @@
           </div>
         </article>
 
-        <div class="coverage-preview" aria-label="AgentFinder coverage summary">
-          <a href="#compare"><span>Tracked platforms</span><strong id="trackedCount">64</strong><small>Source-backed profiles</small></a>
-          <a class="market-launch-card" href="#market-watch"><span>Market watch</span><strong><i class="live-dot"></i> Live</strong><small id="liveInsightCount">Scanning platform signals</small></a>
-          <a href="#compare"><span>Platform finder</span><strong>Tailored</strong><small>Mission + budget fit</small></a>
-        </div>
+        <section class="landing-destinations" aria-labelledby="workspaceGatewayTitle">
+          <div class="landing-destinations-heading reveal">
+            <div>
+              <p class="eyebrow"><span></span> AgentFinder workspaces</p>
+              <h2 id="workspaceGatewayTitle">Choose where to begin.</h2>
+            </div>
+            <p>Watch the market as it changes, or translate your deployment brief into a ranked platform recommendation.</p>
+          </div>
+
+          <div class="workspace-card-grid">
+            <a class="workspace-card market-workspace-card reveal delay-1" href="#market-watch" data-destination-card aria-label="Open Market Watch">
+              <div class="workspace-card-copy">
+                <span class="workspace-card-kicker"><i class="live-dot"></i> Live market intelligence</span>
+                <h3>See where the agent market is moving.</h3>
+                <p>Explore Signal Scout's source-backed discoveries across the interactive globe and its rolling 72-hour signal window.</p>
+              </div>
+              <div class="workspace-card-media">
+                <img src="assets/market-watch-preview.png" alt="AgentFinder 3D globe showing live agent market signals around the world" loading="lazy">
+                <span class="workspace-card-status"><i class="live-dot"></i><strong id="liveInsightCount">Scanning platform signals</strong></span>
+              </div>
+              <span class="workspace-card-action"><span>Open Market Watch</span><b aria-hidden="true">&rarr;</b></span>
+            </a>
+
+            <a class="workspace-card finder-workspace-card reveal delay-2" href="#compare" data-destination-card aria-label="Open Platform Finder">
+              <div class="workspace-card-copy">
+                <span class="workspace-card-kicker">Tailored platform fit</span>
+                <h3>Configure your agent. Find its platform.</h3>
+                <p>Set the mission, workflows, deployment model, scale, and budget, then receive an explainable recommendation.</p>
+              </div>
+              <div class="workspace-card-media">
+                <img src="assets/platform-finder-preview.png" alt="AgentFinder platform brief with mission, workflow, deployment, and budget controls" loading="lazy">
+                <span class="workspace-card-status"><strong id="trackedCount">64</strong> source-backed platforms</span>
+              </div>
+              <span class="workspace-card-action"><span>Open Platform Finder</span><b aria-hidden="true">&rarr;</b></span>
+            </a>
+          </div>
+        </section>
       </section>
 
-      <section class="snap-section workspace-section market-watch-section" id="market-watch" aria-labelledby="marketWatchTitle">
+      <section class="snap-section workspace-section market-watch-section workspace-view" id="market-watch" data-workspace="market-watch" aria-labelledby="marketWatchTitle" hidden>
         <div class="section-heading market-watch-heading reveal">
           <div>
             <p class="eyebrow"><span></span> Live ecosystem intelligence</p>
@@ -207,7 +240,7 @@
         </div>
       </section>
 
-      <section class="snap-section workspace-section finder-section" id="compare" aria-labelledby="compareTitle">
+      <section class="snap-section workspace-section finder-section workspace-view" id="compare" data-workspace="compare" aria-labelledby="compareTitle" hidden>
         <div class="section-heading reveal">
           <div>
             <p class="eyebrow"><span></span> Agent deployment fit</p>
@@ -374,6 +407,6 @@
     <script src="market-data.js?v=20260717-1"></script>
     <script src="vendor/globe.gl.min.js?v=2.46.1"></script>
     <script src="signal-preview.js?v=20260721-1"></script>
-    <script src="app.js?v=20260722-2"></script>
+    <script src="app.js?v=20260722-3"></script>
   </body>
 </html>

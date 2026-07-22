@@ -90,6 +90,9 @@ const els = {
   mobileMenuButton: document.querySelector("#mobileMenuButton"),
   sideRail: document.querySelector("#sideRail"),
   railProgress: document.querySelector("#railProgress"),
+  workspaceViews: Array.from(document.querySelectorAll("[data-workspace]")),
+  railLinks: Array.from(document.querySelectorAll(".rail-link")),
+  destinationCards: Array.from(document.querySelectorAll("[data-destination-card]")),
   heroPanel: document.querySelector("#heroPanel"),
   heroVideo: document.querySelector("#heroVideo"),
   cursorLight: document.querySelector("#cursorLight"),
@@ -140,6 +143,13 @@ function labelize(value) {
   return String(value)
     .replace(/-/g, " ")
     .replace(/\b\w/g, (character) => character.toUpperCase());
+}
+
+function sentenceList(values) {
+  const items = values.filter(Boolean);
+  if (items.length <= 1) return items[0] || "";
+  if (items.length === 2) return `${items[0]} and ${items[1]}`;
+  return `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`;
 }
 
 function initials(name) {
@@ -864,7 +874,7 @@ function syncMarketGlobeTheme() {
 
 function pulseMarketGlobeBars(timestamp = performance.now()) {
   marketGlobePulseFrame = window.requestAnimationFrame(pulseMarketGlobeBars);
-  if (!marketGlobe || document.hidden || state.market.view !== "globe" || !marketGlobePoints.length) return;
+  if (!marketGlobe || document.hidden || document.body.dataset.workspace !== "market-watch" || state.market.view !== "globe" || !marketGlobePoints.length) return;
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   if (timestamp - marketGlobePulseAt < MARKET_RADAR_FRAME_MS) return;
   marketGlobePulseAt = timestamp;
@@ -926,10 +936,10 @@ function setMarketView(view) {
     button.setAttribute("aria-pressed", String(active));
   });
   if (marketGlobe) {
-    if (globeActive && !document.hidden) marketGlobe.resumeAnimation();
+    if (globeActive && !document.hidden && document.body.dataset.workspace === "market-watch") marketGlobe.resumeAnimation();
     else marketGlobe.pauseAnimation();
   }
-  if (globeActive) window.requestAnimationFrame(resizeMarketGlobe);
+  if (globeActive && document.body.dataset.workspace === "market-watch") window.requestAnimationFrame(resizeMarketGlobe);
 }
 
 function focusMarketRegion(regionKey, duration = 900) {
@@ -1238,12 +1248,36 @@ function breakdownRow(label, value) {
   return `<div class="fit-breakdown-row"><span>${escapeHtml(label)}</span><i><b style="width:${value}%"></b></i><strong>${value}</strong></div>`;
 }
 
+function recommendationExplanation(winner, labels, caution) {
+  const workflows = sentenceList(labels.workflows.map((label) => label.toLowerCase())) || "the selected workflow mix";
+  const specialties = sentenceList(winner.specialties.slice(0, 2).map((item) => labelize(item).toLowerCase()));
+  const mission = /\bagent\b/i.test(labels.mission) ? labels.mission.toLowerCase() : `${labels.mission.toLowerCase()} agent`;
+  const builderAlignment = winner.fit.breakdown.builder >= 76
+    ? "closely matches"
+    : winner.fit.breakdown.builder >= 50 ? "is workable for" : "requires a compromise for";
+  const deploymentAlignment = winner.fit.breakdown.deployment >= 76
+    ? "matches"
+    : winner.fit.breakdown.deployment >= 50 ? "can support" : "conflicts with";
+  const budgetAlignment = winner.fit.breakdown.budget >= 76
+    ? "aligns with"
+    : winner.fit.breakdown.budget >= 50 ? "is a partial fit for" : "may exceed";
+  const customRequirement = state.brief.custom
+    ? ` Your added requirement, "${state.brief.custom}", was included in the ranking and has ${winner.fit.breakdown.custom}% documented profile coverage.`
+    : "";
+
+  return {
+    lead: `ranks first for your ${mission} because its documented ${specialties || "agent platform"} capabilities score ${winner.fit.breakdown.mission}% for the mission and ${winner.fit.breakdown.workflows}% across ${workflows}.`,
+    operating: `Its ${labelize(winner.builder).toLowerCase()} building model ${builderAlignment} your ${labels.builder.toLowerCase()}, while ${labelize(winner.deployment).toLowerCase()} deployment ${deploymentAlignment} your ${labels.deployment.toLowerCase()} preference. ${labelize(winner.priceTier)} pricing ${budgetAlignment} your ${labels.budget.toLowerCase()} approach, with ${winner.fit.breakdown.scale}% readiness for ${labels.scale.toLowerCase()}.${customRequirement} The main point to validate is: ${caution}.`
+  };
+}
+
 function renderRecommendation() {
   const ranked = getBriefRankedPlatforms();
   const winner = ranked[0];
   const alternatives = ranked.slice(1, 4);
   const labels = AgentFinderFitEngine.briefLabels(state.brief);
   const caution = winner.fit.cautions[0] || "No hard compatibility blockers detected";
+  const explanation = recommendationExplanation(winner, labels, caution);
   const article = /^[aeiou]/i.test(labels.mission) ? "an" : "a";
   els.shortlistDescription.textContent = `${ranked.length} platforms ranked for ${article} ${labels.mission.toLowerCase()} agent, with fit reasons and constraints shown on every result.`;
   els.recommendationSpotlight.innerHTML = `
@@ -1258,6 +1292,13 @@ function renderRecommendation() {
       </div>
       <div class="recommendation-score" style="--fit-score:${winner.match * 3.6}deg"><strong>${winner.match}</strong><span>% fit</span></div>
     </div>
+    <section class="recommendation-tailored-summary" style="--recommendation-color:${winner.accent}">
+      <span>Why this is your best fit</span>
+      <div class="recommendation-tailored-copy">
+        <p><strong>${escapeHtml(winner.name)}</strong> ${escapeHtml(explanation.lead)}</p>
+        <p>${escapeHtml(explanation.operating)}</p>
+      </div>
+    </section>
     <div class="recommendation-detail-grid">
       <section class="recommendation-reasons">
         <span>Why it leads</span>
@@ -1513,23 +1554,51 @@ function setupRevealObserver() {
   document.querySelectorAll(".reveal").forEach((item) => observer.observe(item));
 }
 
-function setupScrollUI() {
-  const railLinks = Array.from(document.querySelectorAll(".rail-link"));
-  const sections = railLinks.map((link) => document.getElementById(link.dataset.section)).filter(Boolean);
-
+function setupWorkspaceUI() {
+  const workspaceIds = new Set(els.workspaceViews.map((view) => view.dataset.workspace));
+  const workspaceTitles = {
+    dashboard: "AgentFinder - Agentic Platform Intelligence",
+    "market-watch": "Market Watch - AgentFinder",
+    compare: "Platform Finder - AgentFinder"
+  };
   const updateProgress = () => {
     const scrollable = document.documentElement.scrollHeight - window.innerHeight;
     const progress = scrollable > 0 ? window.scrollY / scrollable : 0;
     els.railProgress.style.width = `${bounded(progress * 100, 0, 100)}%`;
-    const readingLine = window.innerHeight * 0.34;
-    const current = sections.find((section) => {
-      const rect = section.getBoundingClientRect();
-      return rect.top <= readingLine && rect.bottom > readingLine;
-    }) || sections[0];
-    railLinks.forEach((link) => link.classList.toggle("active", link.dataset.section === current.id));
   };
+
+  const activateWorkspace = (options = {}) => {
+    const requested = window.location.hash.replace(/^#/, "");
+    const workspaceId = workspaceIds.has(requested) ? requested : "dashboard";
+    els.workspaceViews.forEach((view) => {
+      const active = view.dataset.workspace === workspaceId;
+      view.hidden = !active;
+      view.classList.toggle("is-active", active);
+    });
+    els.railLinks.forEach((link) => {
+      const active = link.dataset.section === workspaceId;
+      link.classList.toggle("active", active);
+      if (active) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    });
+    document.body.dataset.workspace = workspaceId;
+    document.title = workspaceTitles[workspaceId];
+    if (options.scroll !== false) window.scrollTo({ top: 0, behavior: "auto" });
+    window.requestAnimationFrame(() => {
+      if (!marketGlobe) return;
+      if (workspaceId === "market-watch" && state.market.view === "globe") {
+        resizeMarketGlobe();
+        marketGlobe.resumeAnimation();
+      } else {
+        marketGlobe.pauseAnimation();
+      }
+    });
+    updateProgress();
+  };
+
   window.addEventListener("scroll", updateProgress, { passive: true });
-  updateProgress();
+  window.addEventListener("hashchange", () => activateWorkspace());
+  activateWorkspace({ scroll: false });
 }
 
 function setupHeroVideo() {
@@ -1537,6 +1606,40 @@ function setupHeroVideo() {
   const revealVideo = () => window.requestAnimationFrame(() => els.heroVideo.classList.add("is-ready"));
   if (els.heroVideo.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) revealVideo();
   else els.heroVideo.addEventListener("loadeddata", revealVideo, { once: true });
+}
+
+function setupDestinationCardMotion() {
+  if (window.matchMedia("(pointer: coarse), (prefers-reduced-motion: reduce)").matches) return;
+  els.destinationCards.forEach((card) => {
+    let frame;
+    let pointerX = 0;
+    let pointerY = 0;
+    const update = () => {
+      frame = undefined;
+      const rect = card.getBoundingClientRect();
+      const x = bounded((pointerX - rect.left) / rect.width, 0, 1);
+      const y = bounded((pointerY - rect.top) / rect.height, 0, 1);
+      card.style.setProperty("--card-mx", `${x * 100}%`);
+      card.style.setProperty("--card-my", `${y * 100}%`);
+      card.style.setProperty("--card-rx", `${(0.5 - y) * 3.5}deg`);
+      card.style.setProperty("--card-ry", `${(x - 0.5) * 4.5}deg`);
+      card.style.setProperty("--card-media-x", `${(x - 0.5) * -7}px`);
+      card.style.setProperty("--card-media-y", `${(y - 0.5) * -5}px`);
+    };
+    card.addEventListener("pointermove", (event) => {
+      pointerX = event.clientX;
+      pointerY = event.clientY;
+      if (!frame) frame = window.requestAnimationFrame(update);
+    }, { passive: true });
+    card.addEventListener("pointerleave", () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      frame = undefined;
+      card.style.setProperty("--card-rx", "0deg");
+      card.style.setProperty("--card-ry", "0deg");
+      card.style.setProperty("--card-media-x", "0px");
+      card.style.setProperty("--card-media-y", "0px");
+    });
+  });
 }
 
 function setupPointerEffects() {
@@ -1611,6 +1714,7 @@ function bindEvents() {
   els.globalSearch.addEventListener("input", () => {
     els.platformSearch.value = els.globalSearch.value;
     applyFilters();
+    if (els.globalSearch.value.trim() && document.body.dataset.workspace !== "compare") window.location.hash = "compare";
   });
   els.sort.addEventListener("change", applyFilters);
   els.resetFilters.addEventListener("click", resetFilters);
@@ -1761,7 +1865,7 @@ function bindEvents() {
   document.addEventListener("visibilitychange", () => {
     const refreshedAt = new Date(state.market.agent?.refreshedAt || 0).getTime();
     if (marketGlobe) {
-      if (document.hidden || state.market.view !== "globe") marketGlobe.pauseAnimation();
+      if (document.hidden || document.body.dataset.workspace !== "market-watch" || state.market.view !== "globe") marketGlobe.pauseAnimation();
       else marketGlobe.resumeAnimation();
     }
     if (!document.hidden && Date.now() - refreshedAt > 5 * 60000) loadMarketWatch();
@@ -1779,8 +1883,9 @@ function init() {
   renderCompareTray();
   bindEvents();
   setupRevealObserver();
-  setupScrollUI();
+  setupWorkspaceUI();
   setupHeroVideo();
+  setupDestinationCardMotion();
   setupPointerEffects();
   setupWatchAgentMotion();
   setupMarketGlobe();
